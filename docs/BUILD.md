@@ -105,11 +105,13 @@ Compiles only. Android, Linux and Windows are built in full — see below.
 Order from scratch (a device connected over USB with debugging enabled; several devices — `ANDROID_SERIAL`):
 
 ```sh
-Engine/build.sh aarch64-linux-android # engine → work/engine-rust/aarch64-linux-android
-Platform/build.sh aarch64-linux-android # platform code → work/platform-rust/aarch64-linux-android
-./Scripts/build-shared-android.sh     # shared code + engine → work/android/arm64-v8a/libConShared.so
-./Scripts/build-android-check-app.sh  # Con app for Android → work/android/arm64-v8a/con-check.apk
-./Scripts/run-android-check-app.sh    # install, launch, wait for the catalog
+Engine/build.sh armv7-linux-androideabi # ARMv7 engine → work/engine-rust/armv7-linux-androideabi
+Platform/build.sh armv7-linux-androideabi # ARMv7 platform libraries
+./Scripts/build-shared-android.sh armeabi-v7a # shared code → work/android/armeabi-v7a/libConShared.so
+./Scripts/build-android-check-app.sh armeabi-v7a # APK → work/android/armeabi-v7a/con-check.apk
+CON_ANDROID_ABI=armeabi-v7a ./Scripts/run-android-check-app.sh # install and launch on an ARMv7 device
+
+For the original 64-bit build, use `aarch64-linux-android` and omit the ABI argument (the default remains `arm64-v8a`). ARMv7 targets Android 9 / API 28 and requires an Android Swift SDK containing the `armv7` runtime plus the NDK r30 toolchain.
 ```
 
 On Android the system may refuse the engine thread priority (nice −8) to a program run from `adb shell`; the test then only checks that the thread requested it.
