@@ -54,31 +54,39 @@ func systemLibraries(_ folder: String, _ file: String = "native-libs.txt") -> [S
 func rustLibrary(_ folder: String, _ name: String) -> String {
     "\(folder)/\(system == .windows ? "\(name).lib" : "lib\(name).a")"
 }
-let engineFolder = rustFolder("CON_ENGINE_LIB", "engine-rust")
-let engineLinkerSettings: [LinkerSetting] = [.unsafeFlags([rustLibrary(engineFolder, "con_engine")] + systemLibraries(engineFolder), .when(platforms: [rustSystem]))]
-let platformFolder = rustFolder("CON_PLATFORM_LIB", "platform-rust")
-let platformLinkerSettings: [LinkerSetting] = [
-    .unsafeFlags([rustLibrary(platformFolder, "con_platform")] + systemLibraries(platformFolder), .when(platforms: [rustSystem])),
-    .unsafeFlags(["-Xlinker", "/include:con_wine_heap_start"], .when(platforms: [.windows])),
-]
-let desktopLinkerSettings: [LinkerSetting] = [
-    .unsafeFlags([rustLibrary(platformFolder, "con_desktop")] + systemLibraries(platformFolder, "native-libs-desktop.txt"), .when(platforms: [rustSystem])),
-]
+
+// Add the NDK API-level library directory to every Android target that can
+// contribute native linker flags, not only the top-level Android wrapper.
 let androidNdkLibraryFolder: String = {
     guard system == .android,
           let ndk = ProcessInfo.processInfo.environment["ANDROID_NDK_HOME"],
           !ndk.isEmpty else { return "" }
     let arch = ProcessInfo.processInfo.environment["CON_ANDROID_RUST_TARGET"] == "armv7-linux-androideabi"
         ? "arm-linux-androideabi" : "aarch64-linux-android"
-    return "\(ndk)/toolchains/llvm/prebuilt/darwin-x86_64/sysroot/usr/lib/\(arch)/28"
+    let host = ProcessInfo.processInfo.environment["CON_ANDROID_NDK_HOST_TAG"] ?? "darwin-x86_64"
+    return "\(ndk)/toolchains/llvm/prebuilt/\(host)/sysroot/usr/lib/\(arch)/28"
 }()
+let androidSystemLibrarySearch: [String] =
+    androidNdkLibraryFolder.isEmpty ? [] : ["-L", androidNdkLibraryFolder]
+
+let engineFolder = rustFolder("CON_ENGINE_LIB", "engine-rust")
+let engineLinkerSettings: [LinkerSetting] = [
+    .unsafeFlags(androidSystemLibrarySearch + [rustLibrary(engineFolder, "con_engine")] + systemLibraries(engineFolder), .when(platforms: [rustSystem]))
+]
+let platformFolder = rustFolder("CON_PLATFORM_LIB", "platform-rust")
+let platformLinkerSettings: [LinkerSetting] = [
+    .unsafeFlags(androidSystemLibrarySearch + [rustLibrary(platformFolder, "con_platform")] + systemLibraries(platformFolder), .when(platforms: [rustSystem])),
+    .unsafeFlags(["-Xlinker", "/include:con_wine_heap_start"], .when(platforms: [.windows])),
+]
+let desktopLinkerSettings: [LinkerSetting] = [
+    .unsafeFlags([rustLibrary(platformFolder, "con_desktop")] + systemLibraries(platformFolder, "native-libs-desktop.txt"), .when(platforms: [rustSystem])),
+]
 let androidLinkerSettings: [LinkerSetting] = [
-    .unsafeFlags((androidNdkLibraryFolder.isEmpty ? [] : ["-L", androidNdkLibraryFolder]) +
-                 [rustLibrary(platformFolder, "con_android")] + systemLibraries(platformFolder, "native-libs-android.txt"),
+    .unsafeFlags(androidSystemLibrarySearch + [rustLibrary(platformFolder, "con_android")] + systemLibraries(platformFolder, "native-libs-android.txt"),
                  .when(platforms: [rustSystem])),
 ]
 let androidCheckLinkerSettings: [LinkerSetting] = [
-    .unsafeFlags([rustLibrary(platformFolder, "con_android_check")] + systemLibraries(platformFolder, "native-libs-android-check.txt"), .when(platforms: [rustSystem])),
+    .unsafeFlags(androidSystemLibrarySearch + [rustLibrary(platformFolder, "con_android_check")] + systemLibraries(platformFolder, "native-libs-android-check.txt"), .when(platforms: [rustSystem]))
 ]
 
 let sharedTargets: [Target] = [
@@ -106,14 +114,6 @@ let androidTargets: [Target] = [
     .target(name: "SoleAndroid", dependencies: ["SoleCore", "SoleCloud", "SoleEngine", "SoleLogic", "CConAndroid"], linkerSettings: androidLinkerSettings),
     .executableTarget(name: "ConAndroidCheck", dependencies: ["SoleCore", "SoleEngine", "SoleLogic", "SoleAndroid", "CConAndroid", "CConAndroidCheck"], path: "Tools/AndroidCheck",
                       linkerSettings: androidCheckLinkerSettings),
-]
-
-let desktopTargets: [Target] = [
-    .systemLibrary(name: "CSDL2", path: "Sources/CSystem/SDL2", pkgConfig: "sdl2"),
-    .systemLibrary(name: "CCairo", path: "Sources/CSystem/Cairo", pkgConfig: "pangocairo"),
-    .systemLibrary(name: "CConDesktop", path: "Sources/CConDesktop"),
-    .executableTarget(name: "ConDesktop", dependencies: ["SoleCore", "SoleCloud", "SoleEngine", "SoleLogic", "CConDesktop", "CSDL2", "CCairo"],
-                      linkerSettings: desktopLinkerSettings + [.linkedLibrary("shell32", .when(platforms: [.windows]))]),
 ]
 
 let systemProducts: [Product] = {
