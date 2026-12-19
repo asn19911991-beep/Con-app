@@ -55,11 +55,11 @@ For other systems, additionally:
 
 | What | Where it must be | Why |
 |---|---|---|
-| swift.org toolchain 6.4.0 | `~/Library/Developer/Toolchains/swift-latest.xctoolchain` (or `SWIFT_ORG_TOOLCHAIN`) | Building for systems other than macOS; Xcode stays the default compiler |
-| Swift SDK: Static Linux 0.1.0 and Android 6.4.0 | Installed with `swift sdk install` into `~/Library/org.swift.swiftpm/swift-sdks` | Linux and Android |
+| swift.org toolchain 6.4.0 | macOS: `~/Library/Developer/Toolchains/swift-latest.xctoolchain`; Linux: put it on `PATH` or set `SWIFT` / `SWIFT_ORG_TOOLCHAIN` | Building for systems other than macOS; Xcode stays the default compiler |
+| Swift SDK: Static Linux 0.1.0 and Android 6.4.0 | Installed with `swift sdk install`; SDK root defaults to `~/Library/org.swift.swiftpm/swift-sdks` on macOS and `~/.swiftpm/swift-sdks` on Linux (or `SWIFT_SDKS_DIR`) | Linux and Android |
 | Android NDK r30 | `work/swift-toolchain/android-ndk-r30` (or `ANDROID_NDK_HOME`) | Engine and shared code for Android |
 | JDK 21 (Temurin) | `work/android-sdk/jdk` (or `JAVA_HOME`) | Building the APK |
-| Android SDK: build-tools, platform, platform-tools | `~/Library/Android/sdk` (or `ANDROID_SDK`, `ADB`) | Building the APK, `adb` |
+| Android SDK: build-tools, platform, platform-tools | macOS: `~/Library/Android/sdk`; Linux: `~/Android/Sdk` (or `ANDROID_SDK`, `ANDROID_HOME`, `ANDROID_SDK_ROOT`, `ADB`) | Building the APK, `adb` |
 
 ## macOS app
 
@@ -101,6 +101,8 @@ The engine is `Engine/` (Rust, Con's own code, written from the protocol descrip
 Compiles only. Android, Linux and Windows are built in full — see below.
 
 ## Android
+
+The Android scripts support both macOS and Linux hosts. On Linux, install the Swift.org toolchain and Android Swift SDK, Android NDK r30, JDK 21, and Android SDK build-tools/platform packages first. Set `SWIFT` if the Swift.org compiler is not the `swift` found on `PATH`; set `SWIFT_SDKS_DIR` if the Swift SDKs are installed outside the default `~/.swiftpm/swift-sdks`.
 
 Order from scratch (a device connected over USB with debugging enabled; several devices — `ANDROID_SERIAL`):
 
