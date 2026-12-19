@@ -17,7 +17,8 @@ let rustSystem: Platform = {
 }()
 let rustTarget: String = {
     switch system {
-    case .android: return "aarch64-linux-android"
+    case .android:
+        return ProcessInfo.processInfo.environment["CON_ANDROID_RUST_TARGET"] ?? "aarch64-linux-android"
     case .linux:
         #if arch(x86_64)
         return "x86_64-unknown-linux-gnu"
