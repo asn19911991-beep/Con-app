@@ -64,6 +64,7 @@ jobs:
           test "$TRIPLE" = "armv7-unknown-linux-android28"
           test "$NDK_TARGET" = "armv7a-linux-androideabi"
           test "$ANDROID_SDK" = "$ANDROID_HOME"
+          test "$SWIFT_SDKS_DIR" = "$HOME/.swiftpm/swift-sdks"
           android_swift_sdk
           test "$ANDROID_SWIFT_SDK" = "swift-6.4.4-RELEASE_android"
 
