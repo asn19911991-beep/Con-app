@@ -64,8 +64,18 @@ let platformLinkerSettings: [LinkerSetting] = [
 let desktopLinkerSettings: [LinkerSetting] = [
     .unsafeFlags([rustLibrary(platformFolder, "con_desktop")] + systemLibraries(platformFolder, "native-libs-desktop.txt"), .when(platforms: [rustSystem])),
 ]
+let androidNdkLibraryFolder: String = {
+    guard system == .android,
+          let ndk = ProcessInfo.processInfo.environment["ANDROID_NDK_HOME"],
+          !ndk.isEmpty else { return "" }
+    let arch = ProcessInfo.processInfo.environment["CON_ANDROID_RUST_TARGET"] == "armv7-linux-androideabi"
+        ? "arm-linux-androideabi" : "aarch64-linux-android"
+    return "\(ndk)/toolchains/llvm/prebuilt/darwin-x86_64/sysroot/usr/lib/\(arch)/28"
+}()
 let androidLinkerSettings: [LinkerSetting] = [
-    .unsafeFlags([rustLibrary(platformFolder, "con_android")] + systemLibraries(platformFolder, "native-libs-android.txt"), .when(platforms: [rustSystem])),
+    .unsafeFlags((androidNdkLibraryFolder.isEmpty ? [] : ["-L", androidNdkLibraryFolder]) +
+                 [rustLibrary(platformFolder, "con_android")] + systemLibraries(platformFolder, "native-libs-android.txt"),
+                 .when(platforms: [rustSystem])),
 ]
 let androidCheckLinkerSettings: [LinkerSetting] = [
     .unsafeFlags([rustLibrary(platformFolder, "con_android_check")] + systemLibraries(platformFolder, "native-libs-android-check.txt"), .when(platforms: [rustSystem])),
