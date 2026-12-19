@@ -116,6 +116,14 @@ let androidTargets: [Target] = [
                       linkerSettings: androidCheckLinkerSettings),
 ]
 
+let desktopTargets: [Target] = [
+    .systemLibrary(name: "CSDL2", path: "Sources/CSystem/SDL2", pkgConfig: "sdl2"),
+    .systemLibrary(name: "CCairo", path: "Sources/CSystem/Cairo", pkgConfig: "pangocairo"),
+    .systemLibrary(name: "CConDesktop", path: "Sources/CConDesktop"),
+    .executableTarget(name: "ConDesktop", dependencies: ["SoleCore", "SoleCloud", "SoleEngine", "SoleLogic", "CConDesktop", "CSDL2", "CCairo"],
+                      linkerSettings: desktopLinkerSettings + [.linkedLibrary("shell32", .when(platforms: [.windows]))]),
+]
+
 let systemProducts: [Product] = {
     switch system {
     case .android:
