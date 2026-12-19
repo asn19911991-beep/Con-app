@@ -45,7 +45,9 @@ WINDOWS_DEPS="${CON_WINDOWS_DEPS:-$ROOT/work/windows/deps}"
 SWIFT_ORG="${SWIFT_ORG_TOOLCHAIN:-$HOME/Library/Developer/Toolchains/swift-latest.xctoolchain}"
 
 nm_tool() {
-    for n in /opt/homebrew/opt/llvm/bin/llvm-nm "$SWIFT_ORG/usr/bin/llvm-nm" "$(command -v llvm-nm 2>/dev/null)"; do
+    NDK="${ANDROID_NDK_HOME:-$ROOT/work/swift-toolchain/android-ndk-r30}"
+    case "$(uname -s)" in Darwin) ndk_host=darwin-x86_64 ;; *) ndk_host=linux-x86_64 ;; esac
+    for n in /opt/homebrew/opt/llvm/bin/llvm-nm "$SWIFT_ORG/usr/bin/llvm-nm" "$NDK/toolchains/llvm/prebuilt/$ndk_host/bin/llvm-nm" "$(command -v llvm-nm 2>/dev/null)"; do
         if [ -n "$n" ] && [ -x "$n" ]; then
             echo "$n"
             return
