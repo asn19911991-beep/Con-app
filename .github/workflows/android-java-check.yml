@@ -94,7 +94,7 @@ jobs:
           cat > "$RUNNER_TEMP/fake-readelf" <<'EOF'
           #!/bin/sh
           if [ "$1" = "-h" ]; then
-            printf '  Class:                             ELF32\\n  Machine:                           ARM\\n'
+            printf '  Class:                             ELF32\n  Machine:                           ARM\n'
             exit 0
           fi
           exit 1
