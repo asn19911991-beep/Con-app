@@ -19,7 +19,8 @@ needed = [line.split('[')[1].split(']')[0] for line in run(tools + '/bin/llvm-re
 places, runtime = {}, []
 for name in needed:
     swift = [path for path in glob.glob(sdks + '/*android*/**/' + name, recursive=True) if arch in path]
-    system = glob.glob('%s/sysroot/usr/lib/%s/28/%s' % (tools, ndk_triple, name))
+    system = glob.glob('%s/sysroot/usr/lib/%s/%s' % (tools, ndk_triple, name))
+    system += glob.glob('%s/sysroot/usr/lib/%s/28/%s' % (tools, ndk_triple, name))
     places[name] = (swift + system or [None])[0]
     if swift:
         runtime.append(name)
