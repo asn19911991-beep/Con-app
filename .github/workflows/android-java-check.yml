@@ -41,7 +41,7 @@ jobs:
           bash -n Scripts/check-shared-systems.sh
           sh -n Engine/build.sh
           sh -n Platform/build.sh
-          python3 -m py_compile Scripts/check-android-library.py
+          python3 -m py_compile Scripts/check-android-library.py Scripts/check-android-abi.py
 
       - name: Validate Linux Android ABI environment mapping
         shell: bash
@@ -84,6 +84,27 @@ jobs:
           android_runtime
           test -f "$RUNTIME/libswiftCore.so"
           test -f "$LIBCXX"
+
+      - name: Test native Android ABI verifier
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/abi-test"
+          touch "$RUNNER_TEMP/abi-test/libsample.so"
+          cat > "$RUNNER_TEMP/fake-readelf" <<'EOF'
+          #!/bin/sh
+          if [ "$1" = "-h" ]; then
+            printf '  Class:                             ELF32\\n  Machine:                           ARM\\n'
+            exit 0
+          fi
+          exit 1
+          EOF
+          chmod +x "$RUNNER_TEMP/fake-readelf"
+          python3 Scripts/check-android-abi.py "$RUNNER_TEMP/abi-test" armeabi-v7a "$RUNNER_TEMP/fake-readelf"
+          if python3 Scripts/check-android-abi.py "$RUNNER_TEMP/abi-test" arm64-v8a "$RUNNER_TEMP/fake-readelf"; then
+            echo "ABI verifier incorrectly accepted ARM32 as ARM64." >&2
+            exit 1
+          fi
 
       - name: Compile all Android Java sources
         shell: bash
