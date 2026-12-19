@@ -1,11 +1,13 @@
 WORK="$(mkdir -p work && cd work && pwd)"
 export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$WORK/swift-toolchain/android-ndk-r30}"
-# Resolve the NDK host directory from the archive itself. GitHub macOS runners
-# may be Apple Silicon, where the NDK host tag is darwin-arm64 rather than
-# darwin-x86_64.
+# Resolve the host tag from the installed NDK (darwin-arm64 or darwin-x86_64).
 if [[ -d "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt" ]]; then
-  NDK_HOST_DIR="$(find "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt" -mindepth 1 -maxdepth 1 -type d | head -1)"
-  [[ -n "$NDK_HOST_DIR" ]] && export CON_ANDROID_NDK_HOST_TAG="$(basename "$NDK_HOST_DIR")"
+  for candidate in "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/*; do
+    if [[ -d "$candidate" ]]; then
+      export CON_ANDROID_NDK_HOST_TAG="$(basename "$candidate")"
+      break
+    fi
+  done
 fi
 SWIFT="${SWIFT_ORG_TOOLCHAIN:-$HOME/Library/Developer/Toolchains/swift-latest.xctoolchain}/usr/bin/swift"
 ADB="${ADB:-$HOME/Library/Android/sdk/platform-tools/adb}"
