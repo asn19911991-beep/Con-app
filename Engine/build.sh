@@ -205,7 +205,7 @@ check_target() {
         *-linux-android|armv7-linux-androideabi)
             bin=$(ndk_bin); arch=${t%%-*}
             if [ "$arch" = armv7 ]; then clang_target=armv7a-linux-androideabi; else clang_target="$arch-linux-android"; fi
-            rustc "$@" "$exe" -C "linker=$bin/$clang_target$ANDROID_API-clang" -C "link-arg=--sysroot=$NDK/toolchains/llvm/prebuilt/$(basename "$(dirname "$bin")")/sysroot" $(link_args "$lib" "$libs") >"$tmp/out.txt" 2>&1 || result=1
+            rustc "$@" "$exe" -C "linker=$bin/$clang_target$ANDROID_API-clang" -C "link-arg=--sysroot=$NDK/toolchains/llvm/prebuilt/$(basename "$(dirname "$bin")")/sysroot" -C "link-arg=-L$NDK/toolchains/llvm/prebuilt/$(basename "$(dirname "$bin")")/sysroot/usr/lib/arm-linux-androideabi/$ANDROID_API" $(link_args "$lib" "$libs") >"$tmp/out.txt" 2>&1 || result=1
             [ "$result" = 0 ] && say "  link check linked (not run on this host)"
             ;;
         x86_64-pc-windows-msvc)
