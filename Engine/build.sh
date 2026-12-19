@@ -211,7 +211,13 @@ check_target() {
             say "  ARMv7 API library directory: $api_lib"
             if [ -d "$api_lib" ]; then ls -la "$api_lib" >&2; else say "  ERROR: ARMv7 API library directory does not exist"; fi
             "$bin/$clang_target$ANDROID_API-clang" --print-search-dirs >&2 || true
-            rustc "$@" "$exe" -C "linker=$bin/$clang_target$ANDROID_API-clang" -C "link-arg=--sysroot=$sysroot" -C "link-arg=-L$api_lib" $(link_args "$lib" "$libs") >"$tmp/out.txt" 2>&1 || result=1
+            linker="$tmp/android-linker"
+            cat >"$linker" <<EOF
+#!/bin/sh
+exec "$bin/$clang_target$ANDROID_API-clang" --sysroot="$sysroot" -L"$api_lib" "$@"
+EOF
+            chmod +x "$linker"
+            rustc "$@" "$exe" -C "linker=$linker" $(link_args "$lib" "$libs") >"$tmp/out.txt" 2>&1 || result=1
             [ "$result" = 0 ] && say "  link check linked (not run on this host)"
             ;;
         x86_64-pc-windows-msvc)
