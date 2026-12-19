@@ -9,7 +9,7 @@ library, ndk = sys.argv[1], sys.argv[2]
 abi = sys.argv[3] if len(sys.argv) > 3 else 'arm64-v8a'
 arch, ndk_arch = {'arm64-v8a': ('aarch64', 'aarch64-linux-android'), 'armeabi-v7a': ('armv7', 'arm-linux-androideabi'), 'x86_64': ('x86_64', 'x86_64-linux-android')}[abi]
 tools = sorted(glob.glob(ndk + '/toolchains/llvm/prebuilt/*'))[0]
-sdks = os.path.expanduser('~/Library/org.swift.swiftpm/swift-sdks')
+sdks = os.environ.get('SWIFT_SDKS_DIR', os.path.expanduser('~/Library/org.swift.swiftpm/swift-sdks'))
 
 def run(*command):
     return subprocess.run(command, capture_output=True, text=True, check=True).stdout
