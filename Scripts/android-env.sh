@@ -54,6 +54,10 @@ android_abi() {
     *) echo "Unknown ABI $ABI (armeabi-v7a, arm64-v8a, x86_64)." >&2; exit 2 ;;
   esac
 }
+android_swift_sdk() {
+  ANDROID_SWIFT_SDK="${ANDROID_SWIFT_SDK:-$("$SWIFT" sdk list 2>/dev/null | awk '/android/ { print $1 }' | tail -1)}"
+  [[ -n "$ANDROID_SWIFT_SDK" ]] || { echo "No Swift SDK for Android is installed for $SWIFT. Install the matching Swift Android SDK bundle." >&2; exit 2; }
+}
 android_libraries() {
   export CON_SYSTEM=android
   export CON_ENGINE_LIB="${CON_ENGINE_LIB:-$WORK/engine-rust/$RUST_TARGET}"
