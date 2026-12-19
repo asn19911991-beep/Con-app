@@ -40,6 +40,18 @@ jobs:
           sh -n Platform/build.sh
           python3 -m py_compile Scripts/check-android-library.py
 
+      - name: Validate Linux Android ABI environment mapping
+        shell: bash
+        run: |
+          set -euo pipefail
+          source Scripts/android-env.sh
+          test -x "$ADB"
+          android_abi armeabi-v7a
+          test "$RUST_TARGET" = "armv7-linux-androideabi"
+          test "$TRIPLE" = "armv7-unknown-linux-android28"
+          test "$NDK_TARGET" = "armv7a-linux-androideabi"
+          test "$ANDROID_SDK" = "$ANDROID_HOME"
+
       - name: Compile all Android Java sources
         shell: bash
         run: |
