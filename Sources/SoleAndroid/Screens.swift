@@ -16,9 +16,9 @@ extension AndroidApp {
         ["id": game.id, "title": game.title, "art": game.artworkURL?.absoluteString ?? NSNull(), "fav": game.favorite, "tint": colour(game.hue)]
     }
 
-    static func page(_ game: Game) -> [String: Any] {
+    static func page(_ game: Game, owned: Bool = false) -> [String: Any] {
         var page = tile(game)
-        page["owned"] = model.isOwned(game)
+        page["owned"] = owned
         page["kicker"] = ([game.platform] + game.genres.prefix(1).map(Game.genreName)).joined(separator: " · ").uppercased()
         page["store"] = game.storeURL?.absoluteString ?? NSNull()
         page["backdrop"] = colour(game.hue, lightness: 0.4, chroma: 0.12)
@@ -80,11 +80,11 @@ extension AndroidApp {
             "error": model.catalogError ?? model.pcCatalogError ?? model.libraryError ?? NSNull(),
             "chosen": model.selectedGame?.id ?? NSNull(),
             "glow": [Self.colour(screen.game?.hue ?? 100, lightness: 0.45, chroma: 0.16), Self.colour((screen.game?.hue ?? 100) + 40, lightness: 0.32, chroma: 0.12)],
-            "gameOpen": screen.gamePageOpen, "page": screen.gamePageOpen ? screen.game.map(Self.page) ?? NSNull() : NSNull(),
+            "gameOpen": screen.gamePageOpen, "page": screen.gamePageOpen ? screen.game.map { Self.page($0, owned: model.isOwned($0)) } ?? NSNull() : NSNull(),
             "listed": games.prefix(60).map(\.title), "listedIDs": games.prefix(60).map(\.id), "listedCount": games.count,
             "language": model.language,
             "launching": screen.launching, "connecting": model.connectingCloud,
-            "launchGame": (model.cloudLaunchingGame ?? screen.game).map(Self.page) ?? NSNull(),
+            "launchGame": (model.cloudLaunchingGame ?? screen.game).map { Self.page($0, owned: model.isOwned($0)) } ?? NSNull(),
             "cloudStatus": model.cloudStatus ?? NSNull(), "cloudError": model.cloudError ?? NSNull(), "canRetry": model.cloudCanRetry,
             "phase": Self.name(stream.phase), "streamStatus": stream.statusText ?? NSNull(), "statsVisible": stream.statsVisible,
             "panel": stream.stats.map(StreamPanel.summary) ?? NSNull(),
