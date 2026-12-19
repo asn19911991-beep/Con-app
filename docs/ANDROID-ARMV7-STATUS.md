@@ -8,12 +8,13 @@ The intended device is a Samsung Galaxy J7 Prime 2 running Android 9 (API 28), w
 
 These findings are from the current build scripts:
 
-1. `Scripts/android-env.sh` maps only `arm64-v8a` to `aarch64` and `x86_64` to `x86_64`. Any other ABI exits with an "Unknown ABI" error.
-2. `Engine/build.sh` default Android targets are `aarch64-linux-android` and `x86_64-linux-android`; there is no `armv7-linux-androideabi` target in the configured target list.
-3. `Platform/build.sh` uses the same two Android targets. Its Android libraries (JNI/media/audio) must be built for the exact same target as the engine.
-4. `Scripts/build-shared-android.sh` selects its Swift SDK triple from the ABI mapping and checks for architecture-specific Swift runtime libraries. No ARMv7 mapping/runtime path is configured.
-5. `Scripts/build-android-check-app.sh` currently hard-codes `arm64-v8a` when building and packaging the native shared library and Swift runtime.
-6. `Scripts/check-android-library.py` has an ABI-to-architecture lookup containing only `arm64-v8a` and `x86_64`; it also assumes the NDK library directory follows the same architecture string.
+The initial repository lacked ARMv7 support in these places. The feature branch now contains preliminary mappings, but they have not yet been validated by a native ARMv7 build:
+1. `Scripts/android-env.sh` maps `armeabi-v7a` to Rust `armv7-linux-androideabi`, Swift `armv7-unknown-linux-android28`, and the NDK ARM target.
+2. `Engine/build.sh` now selects the NDK compiler name `armv7a-linux-androideabi28-clang` for that Rust target.
+3. `Platform/build.sh` now configures the corresponding Cargo linker and includes the ARMv7 target in Android JNI/media/audio library builds.
+4. `Scripts/build-shared-android.sh` uses the ABI mapping and still requires the actual Swift SDK runtime to be present.
+5. `Scripts/build-android-check-app.sh` accepts an ABI argument; ARMv7 can be selected with `Scripts/build-android-check-app.sh armeabi-v7a`.
+6. `Scripts/check-android-library.py` recognizes ARMv7 and checks the NDK's `arm-linux-androideabi` system-library directory.
 
 ## Swift toolchain finding (2026-12-19)
 
@@ -40,7 +41,8 @@ Adding `armeabi-v7a` to an APK or changing an ABI label does not convert native 
 
 - Android API 28 minimum: configured in the existing check-app build.
 - Swift Android ARMv7 target: documented upstream; exact project SDK runtime still unverified.
-- Con Android ARMv7: **not supported by the current repository build scripts**.
+- ARMv7 build-script mappings: **added on the feature branch; CI syntax validation pending**.
+- Exact Swift SDK ARMv7 runtime, Rust target availability, NDK link, and full native dependency compatibility: **not yet verified**.
 - ARMv7 APK: **not produced**.
 - Physical-device installation test: **not performed**.
 
