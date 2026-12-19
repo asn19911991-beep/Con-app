@@ -198,7 +198,7 @@ check_target() {
             [ "$PREFIX_OPUS" = 1 ] && run="$run opus"
             MACOSX_DEPLOYMENT_TARGET=$MACOS_MIN rustc "$@" "$exe" $(link_args "$lib" "$libs") >"$tmp/out.txt" 2>&1 || result=1
             ;;
-        *-linux-android)
+        *-linux-android|armv7-linux-androideabi)
             bin=$(ndk_bin)
             case "$t" in
                 armv7-linux-androideabi) ndk_target=armv7a-linux-androideabi ;;
