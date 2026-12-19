@@ -33,7 +33,9 @@ for library in "$RUNTIME"/*.so; do
   case "$(basename "$library")" in libXCTest.so|libTesting.so|lib_Testing*) ;; *) cp "$library" "$OUT/stage/lib/$ABI/" ;; esac
 done
 cp "$LIBCXX" "$OUT/stage/lib/$ABI/"
-"$PYTHON" Scripts/check-android-abi.py "$OUT/stage/lib/$ABI" "$ABI" "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$(basename "$(dirname "$(dirname "$ANDROID_NDK_HOME")")")/bin/llvm-readelf"
+NDK_PREBUILT="$(find "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt" -mindepth 1 -maxdepth 1 -type d | head -1)"
+[[ -x "$NDK_PREBUILT/bin/llvm-readelf" ]] || { echo "Android NDK llvm-readelf not found." >&2; exit 2; }
+python3 Scripts/check-android-abi.py "$OUT/stage/lib/$ABI" "$ABI" "$NDK_PREBUILT/bin/llvm-readelf"
 cp "$OUT/dex/classes.dex" "$OUT/stage/"
 (cd "$OUT/stage" && zip -q -r ../unsigned.apk classes.dex lib)
 "$TOOLS/zipalign" -f -p 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
