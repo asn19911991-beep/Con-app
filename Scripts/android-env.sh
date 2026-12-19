@@ -71,7 +71,7 @@ android_libraries() {
   done
 }
 android_runtime() {
-  RUNTIME="$(ls -d "$SWIFT_SDKS_DIR"/*android*/swift-android/swift-resources/usr/lib/swift-$ARCH/android 2>/dev/null | tail -1 || true)"
+  RUNTIME="$(ls -d "$SWIFT_SDKS_DIR"/*android*/swift-android/swift-resources/usr/lib/swift-$ARCH/android "$SWIFT_SDKS_DIR"/*android*/*/swift-android/swift-resources/usr/lib/swift-$ARCH/android 2>/dev/null | tail -1 || true)"
   [[ -f "$RUNTIME/libswiftCore.so" ]] || { echo "No Swift libraries for Android $ABI in the Swift SDK for Android." >&2; exit 2; }
   LIBCXX="$(ls -d "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/* | head -1)/sysroot/usr/lib/$NDK_ARCH-linux-androideabi/libc++_shared.so"
   [[ -f "$LIBCXX" ]] || LIBCXX="$(ls -d "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/* | head -1)/sysroot/usr/lib/$NDK_ARCH-linux-android/libc++_shared.so"
