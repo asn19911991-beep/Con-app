@@ -2,7 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . Scripts/android-env.sh
-OUT="$WORK/android/arm64-v8a"
+android_abi "${CON_ANDROID_ABI:-arm64-v8a}"
+OUT="$WORK/android/$ABI"
 APK="$OUT/con-check.apk"
 [[ -f "$APK" ]] || { echo "No app: run Scripts/build-android-check-app.sh first." >&2; exit 2; }
 android_device
