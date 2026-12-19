@@ -57,11 +57,16 @@ setup_target() {
         *-linux-android)
             [ -d "$NDK" ] || { say "no Android NDK at $NDK"; return 1; }
             bin=$(ndk_bin)
-            arch=${t%%-*}
+            case "$t" in
+                armv7-linux-androideabi) ndk_target=armv7a-linux-androideabi ;;
+                aarch64-linux-android) ndk_target=aarch64-linux-android ;;
+                x86_64-linux-android) ndk_target=x86_64-linux-android ;;
+                *) say "unsupported Android Rust target: $t"; return 1 ;;
+            esac
             export ANDROID_NDK_HOME="$NDK" ANDROID_PLATFORM="android-$ANDROID_API"
-            export "CC_$tn=$bin/$arch-linux-android$ANDROID_API-clang"
+            export "CC_$tn=$bin/$ndk_target$ANDROID_API-clang"
             export "AR_$tn=$bin/llvm-ar"
-            export "CARGO_TARGET_${tu}_LINKER=$bin/$arch-linux-android$ANDROID_API-clang"
+            export "CARGO_TARGET_${tu}_LINKER=$bin/$ndk_target$ANDROID_API-clang"
             ;;
         x86_64-pc-windows-msvc)
             [ -d "$XWIN/crt/include" ] || { say "no Windows SDK at $XWIN (Scripts/windows-sdk.sh)"; return 1; }
@@ -194,8 +199,14 @@ check_target() {
             MACOSX_DEPLOYMENT_TARGET=$MACOS_MIN rustc "$@" "$exe" $(link_args "$lib" "$libs") >"$tmp/out.txt" 2>&1 || result=1
             ;;
         *-linux-android)
-            bin=$(ndk_bin); arch=${t%%-*}
-            rustc "$@" "$exe" -C "linker=$bin/$arch-linux-android$ANDROID_API-clang" $(link_args "$lib" "$libs") >"$tmp/out.txt" 2>&1 || result=1
+            bin=$(ndk_bin)
+            case "$t" in
+                armv7-linux-androideabi) ndk_target=armv7a-linux-androideabi ;;
+                aarch64-linux-android) ndk_target=aarch64-linux-android ;;
+                x86_64-linux-android) ndk_target=x86_64-linux-android ;;
+                *) say "unsupported Android Rust target: $t"; return 1 ;;
+            esac
+            rustc "$@" "$exe" -C "linker=$bin/$ndk_target$ANDROID_API-clang" $(link_args "$lib" "$libs") >"$tmp/out.txt" 2>&1 || result=1
             [ "$result" = 0 ] && say "  link check linked (not run on this host)"
             ;;
         x86_64-pc-windows-msvc)
