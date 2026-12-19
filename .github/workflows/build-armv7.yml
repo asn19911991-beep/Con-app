@@ -1,5 +1,5 @@
 name: Build Con for Android ARMv7
-# Rebuild after restoring the complete Swift target matrix for Android packaging.
+# Rebuild with explicit Swift-driver NDK libc search path.
 
 on:
   workflow_dispatch:
