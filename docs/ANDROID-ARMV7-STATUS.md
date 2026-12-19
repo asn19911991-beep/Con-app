@@ -41,8 +41,11 @@ Adding `armeabi-v7a` to an APK or changing an ABI label does not convert native 
 
 - Android API 28 minimum: configured in the existing check-app build.
 - Swift Android ARMv7 target: documented upstream; exact project SDK runtime still unverified.
-- ARMv7 build-script mappings: **added on the feature branch; CI syntax validation pending**.
-- Exact Swift SDK ARMv7 runtime, Rust target availability, NDK link, and full native dependency compatibility: **not yet verified**.
+- ARMv7 build-script mappings: **added on the feature branch**.
+- CI: **passed** for shell/Python syntax, Linux Android environment mapping (Rust/Swift/NDK ABI values), and Android Java compilation. This CI job does not compile Rust or Swift native libraries.
+- Linux host paths: **added** for the Swift SDK root, Android SDK, Swift executable override, and APK asset packaging.
+- Platform build tool lookup: includes the Android NDK's `llvm-nm` on Linux.
+- Exact Swift SDK ARMv7 runtime, Rust target availability, NDK native link, and full native dependency compatibility: **not yet verified**.
 - ARMv7 APK: **not produced**.
 - Physical-device installation test: **not performed**.
 
