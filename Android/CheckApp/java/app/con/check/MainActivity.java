@@ -253,6 +253,11 @@ public final class MainActivity extends Activity {
         brand.addView(Look.logo(this, 38), Look.sized(38, 38));
         brand.addView(Look.text(this, "Con", 20, 600, Look.TEXT));
         bar.addView(brand, Look.margins(Look.wrap(), 0, 0, width < 1120 ? 16 : 36, 0));
+        TextView gameHub = Look.text(this, "🎮", 22, 600, Look.TEXT);
+        gameHub.setGravity(Gravity.CENTER);
+        gameHub.setContentDescription("Oyun Merkezi");
+        gameHub.setOnClickListener(view -> startActivity(new Intent(this, GameHubActivity.class)));
+        bar.addView(gameHub, Look.margins(Look.sized(40, 40), 0, 0, 8, 0));
         if (width >= 1120 && state.optBoolean("consolesShown")) {
             LinearLayout tabs = Look.row(this, 28);
             tabs.addView(navigation(t("cloudGames"), cloud, "cloud"));
