@@ -163,12 +163,26 @@ build_lib() {
     libs_file=$5
     symbols=$6
     log=$(mktemp "${TMPDIR:-/tmp}/con-platform-build.XXXXXX")
-    if ! (cd "$PLATFORM" && cargo rustc ${crate:+-p "$crate"} --release --lib --target "$t" -- --print native-static-libs) >"$log" 2>&1; then
+    if ! (cd "$PLATFORM" && CARGO_TERM_COLOR=never cargo rustc --color never ${crate:+-p "$crate"} --release --lib --target "$t" -- --print native-static-libs) >"$log" 2>&1; then
         tail -40 "$log" >&2
         rm -f "$log"
         return 1
     fi
-    libs=$(sed -n 's/.*native-static-libs: //p' "$log" | tail -1)
+    # Cargo/rustc may emit ANSI escapes even in CI; strip them before saving linker flags.
+    libs=$(python3 - "$log" <<'PY'
+import re, sys
+text = open(sys.argv[1], encoding="utf-8", errors="replace").read()
+text = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", text)
+matches = re.findall(r"native-static-libs:\s*(.*)", text)
+if not matches:
+    raise SystemExit("native-static-libs line missing from cargo output")
+print(matches[-1].strip())
+PY
+)
+    case " $libs " in
+        *" -lc "*) ;;
+        *) say "ERROR: native-static-libs output is incomplete: $libs"; rm -f "$log"; return 1 ;;
+    esac
     rm -f "$log"
     case "$t:$crate" in
         *-linux-gnu:con-desktop) libs="$(pkg-config --libs-only-L libavcodec libavutil libswscale libsecret-1 sdl2 2>/dev/null) $libs" ;;
