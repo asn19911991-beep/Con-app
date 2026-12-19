@@ -1,5 +1,12 @@
 WORK="$(mkdir -p work && cd work && pwd)"
 export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$WORK/swift-toolchain/android-ndk-r30}"
+# Resolve the NDK host directory from the archive itself. GitHub macOS runners
+# may be Apple Silicon, where the NDK host tag is darwin-arm64 rather than
+# darwin-x86_64.
+if [[ -d "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt" ]]; then
+  NDK_HOST_DIR="$(find "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt" -mindepth 1 -maxdepth 1 -type d | head -1)"
+  [[ -n "$NDK_HOST_DIR" ]] && export CON_ANDROID_NDK_HOST_TAG="$(basename "$NDK_HOST_DIR")"
+fi
 SWIFT="${SWIFT_ORG_TOOLCHAIN:-$HOME/Library/Developer/Toolchains/swift-latest.xctoolchain}/usr/bin/swift"
 ADB="${ADB:-$HOME/Library/Android/sdk/platform-tools/adb}"
 SCRATCH="$WORK/sole-android-build"
@@ -51,7 +58,8 @@ android_runtime() {
   LIBCXX="$(ls -d "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/* | head -1)/sysroot/usr/lib/$NDK_ARCH/libc++_shared.so"
 }
 android_device() {
-  SERIAL="${ANDROID_SERIAL:-$("$ADB" devices | awk 'NR > 1 && $2 == "device" { print $1; exit }')}"
+  SERIAL="${ANDROID_SERIAL:-$("
+  "$ADB" devices | awk 'NR > 1 && $2 == "device" { print $1; exit }')}"
   [[ -n "$SERIAL" ]] && "$ADB" -s "$SERIAL" get-state > /dev/null 2>&1 || { echo "No Android device answers: connect one by USB with debugging allowed (ANDROID_SERIAL names one of several)." >&2; exit 2; }
 }
 adb() { "$ADB" -s "$SERIAL" "$@"; }
