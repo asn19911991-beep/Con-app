@@ -54,7 +54,7 @@ setup_target() {
         *-apple-darwin)
             export MACOSX_DEPLOYMENT_TARGET=$MACOS_MIN
             ;;
-        *-linux-android)
+        *-linux-android|armv7-linux-androideabi)
             [ -d "$NDK" ] || { say "no Android NDK at $NDK"; return 1; }
             bin=$(ndk_bin)
             case "$t" in
