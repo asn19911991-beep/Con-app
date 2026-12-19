@@ -193,7 +193,10 @@ check_target() {
     exe="$tmp/link_check"
     run=""
     cfg=""
-    [ "$PREFIX_OPUS" = 1 ] && cfg="--cfg own_opus"
+    case "$t" in
+        *-linux-android|armv7-linux-androideabi) ;;
+        *) [ "$PREFIX_OPUS" = 1 ] && cfg="--cfg own_opus" ;;
+    esac
     set -- --edition 2021 -O -D warnings --crate-name link_check --target "$t" $cfg "$src" -o
     result=0
     case "$t" in
