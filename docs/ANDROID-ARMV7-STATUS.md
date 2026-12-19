@@ -43,6 +43,13 @@ Adding `armeabi-v7a` to an APK or changing an ABI label does not convert native 
 - `50461827137` on the preceding commit `b4e2ebac`: **failed** in the synthetic runtime-path test because its fixture did not match the nested SDK layout. The fixture/path correction is present in `f98ca112`; the later run above passed. [Earlier workflow run](https://github.com/asn19911991-beep/Con-app/actions/runs/50461827137).
 - These are environment and Java checks only. They are not evidence of a real Rust/Swift ARMv7 compile or a device-ready APK.
 
+## ABI verification added (2026-12-19)
+
+- `Scripts/check-android-abi.py` inspects every staged `.so` file using the NDK `llvm-readelf -h` and checks the ELF class and machine for the selected Android ABI.
+- `Scripts/build-android-check-app.sh` runs this verification on the staged native libraries before APK assembly and signing. A mismatched ARM32/ARM64 library now stops packaging with a file-specific error.
+- The CI workflow includes a positive ARMv7 fixture and a negative ARM64 mismatch fixture. The first test attempt exposed an incorrectly escaped newline in the fake ELF-header output; that test fixture was corrected in commit `e7395941`. The corrected workflow run is pending.
+- This verifier is a packaging guard, not proof that the native libraries themselves compile or run on the target phone.
+
 ## Current status
 
 - Android API 28 minimum: configured in the existing check-app build.
