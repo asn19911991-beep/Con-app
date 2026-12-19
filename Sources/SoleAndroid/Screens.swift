@@ -18,6 +18,7 @@ extension AndroidApp {
 
     static func page(_ game: Game) -> [String: Any] {
         var page = tile(game)
+        page["owned"] = model.isOwned(game)
         page["kicker"] = ([game.platform] + game.genres.prefix(1).map(Game.genreName)).joined(separator: " · ").uppercased()
         page["store"] = game.storeURL?.absoluteString ?? NSNull()
         page["backdrop"] = colour(game.hue, lightness: 0.4, chroma: 0.12)
@@ -212,6 +213,7 @@ extension AndroidApp {
             "reload": loc("Refresh library"), "settings": loc("Settings"), "signInShort": loc("Sign in"), "connected": loc("Connected"),
             "catalogue": loc("Cloud catalog"), "more": loc("Show more"), "back": loc("Catalog"),
             "play": loc("Play"), "favorite": loc("Add to favorites"), "favorited": loc("In favorites"), "store": loc("PS Store"),
+            "ownedNote": loc("Owned in your PlayStation account. Cloud play still requires Sony streaming eligibility."),
             "screenshots": loc("Screenshots"), "checking": loc("Checking access to the game…"), "cancel": loc("Cancel"), "close": loc("Close"),
             "understood": loc("OK"),
             "connectPS": loc("Connect PlayStation"), "oneSignIn": loc("One sign-in for the library and the cloud."),
