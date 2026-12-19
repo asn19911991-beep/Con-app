@@ -42,6 +42,6 @@ for library in sorted(libraries):
                       (library, want_class, want_machine, elf_class, machine))
 
 if errors:
-    sys.exit("\\n".join(errors))
+    sys.exit("\n".join(errors))
 print("%s: verified %d shared libraries as %s / %s" %
       (abi, len(libraries), want_class, want_machine))
