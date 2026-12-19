@@ -216,7 +216,14 @@ build_target() {
             *-apple-darwin) export MACOSX_DEPLOYMENT_TARGET=$MACOS_MIN ;;
             armv7-linux-androideabi)
                 ndk="${ANDROID_NDK_HOME:-$ROOT/work/swift-toolchain/android-ndk-r30}"
-                bin="$(ls -d "$ndk"/toolchains/llvm/prebuilt/*/bin | head -1)"
+                bin=""
+                for host in darwin-arm64 darwin-x86_64 linux-x86_64; do
+                    if [ -d "$ndk/toolchains/llvm/prebuilt/$host/bin" ]; then
+                        bin="$ndk/toolchains/llvm/prebuilt/$host/bin"
+                        break
+                    fi
+                done
+                [ -n "$bin" ] || { say "  no NDK host toolchain found under $ndk"; exit 1; }
                 export ANDROID_NDK_HOME="$ndk" ANDROID_PLATFORM=android-28
                 export CC_armv7_linux_androideabi="$bin/armv7a-linux-androideabi28-clang"
                 export AR_armv7_linux_androideabi="$bin/llvm-ar"
