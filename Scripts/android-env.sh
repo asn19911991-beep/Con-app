@@ -23,7 +23,9 @@ android_abi() {
       ARCH=armv7
       RUST_TARGET=armv7-linux-androideabi
       NDK_ARCH=arm-linux-androideabi
-      TRIPLE=armv7-unknown-linux-androideabi28
+      # Swift SDK's canonical Android triple uses "android", not the legacy
+      # NDK spelling "androideabi". The NDK triple remains arm-linux-androideabi.
+      TRIPLE=armv7-unknown-linux-android28
       ;;
     *)
       echo "Unknown ABI $ABI (arm64-v8a, armeabi-v7a, x86_64)." >&2
