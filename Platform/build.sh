@@ -17,9 +17,9 @@ say() { printf '%s\n' "$*" >&2; }
 if [ "$#" -gt 0 ]; then
     TARGETS="$*"
 elif [ "$HOST_OS" = Darwin ]; then
-    TARGETS="aarch64-apple-darwin aarch64-linux-android x86_64-linux-android x86_64-pc-windows-msvc aarch64-unknown-linux-gnu x86_64-unknown-linux-gnu"
+    TARGETS="aarch64-apple-darwin aarch64-linux-android armv7-linux-androideabi x86_64-linux-android x86_64-pc-windows-msvc aarch64-unknown-linux-gnu x86_64-unknown-linux-gnu"
 else
-    TARGETS="$HOST_ARCH-unknown-linux-gnu aarch64-linux-android x86_64-linux-android x86_64-pc-windows-msvc"
+    TARGETS="$HOST_ARCH-unknown-linux-gnu aarch64-linux-android armv7-linux-androideabi x86_64-linux-android x86_64-pc-windows-msvc"
 fi
 
 host_target() {
@@ -212,7 +212,17 @@ build_target() {
         rustup target add "$t" >&2
     fi
     (
-        case "$t" in *-apple-darwin) export MACOSX_DEPLOYMENT_TARGET=$MACOS_MIN ;; esac
+        case "$t" in
+            *-apple-darwin) export MACOSX_DEPLOYMENT_TARGET=$MACOS_MIN ;;
+            armv7-linux-androideabi)
+                ndk="${ANDROID_NDK_HOME:-$ROOT/work/swift-toolchain/android-ndk-r30}"
+                bin="$(ls -d "$ndk"/toolchains/llvm/prebuilt/*/bin | head -1)"
+                export ANDROID_NDK_HOME="$ndk" ANDROID_PLATFORM=android-28
+                export CC_armv7_linux_androideabi="$bin/armv7a-linux-androideabi28-clang"
+                export AR_armv7_linux_androideabi="$bin/llvm-ar"
+                export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER="$bin/armv7a-linux-androideabi28-clang"
+                ;;
+        esac
         dest="$OUT/$t"
         mkdir -p "$dest" || exit 1
         case "$t" in
