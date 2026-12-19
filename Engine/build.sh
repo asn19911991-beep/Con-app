@@ -205,7 +205,13 @@ check_target() {
         *-linux-android|armv7-linux-androideabi)
             bin=$(ndk_bin); arch=${t%%-*}
             if [ "$arch" = armv7 ]; then clang_target=armv7a-linux-androideabi; else clang_target="$arch-linux-android"; fi
-            rustc "$@" "$exe" -C "linker=$bin/$clang_target$ANDROID_API-clang" -C "link-arg=--sysroot=$NDK/toolchains/llvm/prebuilt/$(basename "$(dirname "$bin")")/sysroot" -C "link-arg=-L$NDK/toolchains/llvm/prebuilt/$(basename "$(dirname "$bin")")/sysroot/usr/lib/arm-linux-androideabi/$ANDROID_API" $(link_args "$lib" "$libs") >"$tmp/out.txt" 2>&1 || result=1
+            sysroot="$NDK/toolchains/llvm/prebuilt/$(basename "$(dirname "$bin")")/sysroot"
+            api_lib="$sysroot/usr/lib/arm-linux-androideabi/$ANDROID_API"
+            say "  NDK sysroot: $sysroot"
+            say "  ARMv7 API library directory: $api_lib"
+            if [ -d "$api_lib" ]; then ls -la "$api_lib" >&2; else say "  ERROR: ARMv7 API library directory does not exist"; fi
+            "$bin/$clang_target$ANDROID_API-clang" --print-search-dirs >&2 || true
+            rustc "$@" "$exe" -C "linker=$bin/$clang_target$ANDROID_API-clang" -C "link-arg=--sysroot=$sysroot" -C "link-arg=-L$api_lib" $(link_args "$lib" "$libs") >"$tmp/out.txt" 2>&1 || result=1
             [ "$result" = 0 ] && say "  link check linked (not run on this host)"
             ;;
         x86_64-pc-windows-msvc)
