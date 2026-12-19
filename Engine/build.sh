@@ -211,11 +211,19 @@ check_target() {
             say "  ARMv7 API library directory: $api_lib"
             if [ -d "$api_lib" ]; then ls -la "$api_lib" >&2; else say "  ERROR: ARMv7 API library directory does not exist"; fi
             "$bin/$clang_target$ANDROID_API-clang" --print-search-dirs >&2 || true
-            # Rust may invoke this wrapper with linker arguments that must remain separate shell arguments.
+            # Rust's generated -lc appears before user -L flags; pass the NDK libc stub by absolute path.
             linker="$tmp/android-linker"
             cat >"$linker" <<EOF
-#!/bin/sh
-exec "$bin/$clang_target$ANDROID_API-clang" --sysroot="$sysroot" "-Wl,-L,$api_lib" "\$@"
+#!/bin/bash
+args=()
+for arg in "\$@"; do
+    if [[ "\$arg" == "-lc" ]]; then
+        args+=("$api_lib/libc.so")
+    else
+        args+=("\$arg")
+    fi
+done
+exec "$bin/$clang_target$ANDROID_API-clang" --sysroot="$sysroot" "${args[@]}"
 EOF
             chmod +x "$linker"
             rustc "$@" "$exe" -C "linker=$linker" $(link_args "$lib" "$libs") >"$tmp/out.txt" 2>&1 || result=1
