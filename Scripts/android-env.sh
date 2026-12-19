@@ -6,12 +6,29 @@ SCRATCH="$WORK/sole-android-build"
 android_abi() {
   ABI="$1"
   case "$ABI" in
-    arm64-v8a) ARCH=aarch64 ;;
-    x86_64) ARCH=x86_64 ;;
-    *) echo "Unknown ABI $ABI (arm64-v8a, x86_64)." >&2; exit 2 ;;
+    armeabi-v7a)
+      ARCH=armv7
+      RUST_TARGET=armv7-linux-androideabi
+      TRIPLE=armv7-unknown-linux-android28
+      NDK_ARCH=arm
+      NDK_TARGET=armv7a-linux-androideabi
+      ;;
+    arm64-v8a)
+      ARCH=aarch64
+      RUST_TARGET=aarch64-linux-android
+      TRIPLE=aarch64-unknown-linux-android28
+      NDK_ARCH=aarch64
+      NDK_TARGET=aarch64-linux-android
+      ;;
+    x86_64)
+      ARCH=x86_64
+      RUST_TARGET=x86_64-linux-android
+      TRIPLE=x86_64-unknown-linux-android28
+      NDK_ARCH=x86_64
+      NDK_TARGET=x86_64-linux-android
+      ;;
+    *) echo "Unknown ABI $ABI (armeabi-v7a, arm64-v8a, x86_64)." >&2; exit 2 ;;
   esac
-  RUST_TARGET="$ARCH-linux-android"
-  TRIPLE="$ARCH-unknown-linux-android28"
 }
 android_libraries() {
   export CON_SYSTEM=android
@@ -27,7 +44,8 @@ android_libraries() {
 android_runtime() {
   RUNTIME="$(ls -d "$HOME"/Library/org.swift.swiftpm/swift-sdks/*android*/swift-android/swift-resources/usr/lib/swift-$ARCH/android 2>/dev/null | tail -1 || true)"
   [[ -f "$RUNTIME/libswiftCore.so" ]] || { echo "No Swift libraries for Android $ABI in the Swift SDK for Android." >&2; exit 2; }
-  LIBCXX="$(ls -d "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/* | head -1)/sysroot/usr/lib/$ARCH-linux-android/libc++_shared.so"
+  LIBCXX="$(ls -d "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/* | head -1)/sysroot/usr/lib/$NDK_ARCH-linux-androideabi/libc++_shared.so"
+  [[ -f "$LIBCXX" ]] || LIBCXX="$(ls -d "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/* | head -1)/sysroot/usr/lib/$NDK_ARCH-linux-android/libc++_shared.so"
 }
 android_device() {
   SERIAL="${ANDROID_SERIAL:-$("$ADB" devices | awk 'NR > 1 && $2 == "device" { print $1; exit }')}"
