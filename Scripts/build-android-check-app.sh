@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . Scripts/android-env.sh
-android_abi arm64-v8a
+android_abi "${1:-arm64-v8a}"
 export JAVA_HOME="${JAVA_HOME:-$WORK/android-sdk/jdk/Contents/Home}"
 export PATH="$JAVA_HOME/bin:$PATH"
 SDK="${ANDROID_SDK:-$HOME/Library/Android/sdk}"
