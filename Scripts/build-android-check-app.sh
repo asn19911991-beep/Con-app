@@ -18,8 +18,12 @@ rm -rf "$OUT"; mkdir -p "$OUT/classes" "$OUT/dex" "$OUT/stage/lib/$ABI"
 javac -source 17 -target 17 -Xlint:-options -classpath "$PLATFORM" -d "$OUT/classes" $(find Android/CheckApp/java -name '*.java')
 "$TOOLS/d8" --lib "$PLATFORM" --min-api 28 --output "$OUT/dex" $(find "$OUT/classes" -name '*.class')
 mkdir -p "$OUT/res/mipmap-xxxhdpi" "$OUT/assets"
-sips -s format png -z 192 192 Resources/Con.png --out "$OUT/res/mipmap-xxxhdpi/icon.png" > /dev/null
-sips -s format png -z 256 256 Resources/Con.png --out "$OUT/assets/Con.png" > /dev/null
+if command -v sips >/dev/null 2>&1; then
+  sips -s format png -z 192 192 Resources/Con.png --out "$OUT/res/mipmap-xxxhdpi/icon.png" > /dev/null
+  sips -s format png -z 256 256 Resources/Con.png --out "$OUT/assets/Con.png" > /dev/null
+else
+  python3 -c 'from PIL import Image; import os,sys; out=sys.argv[1]; source=Image.open("Resources/Con.png").convert("RGBA"); [(source.resize((size,size),Image.Resampling.LANCZOS).save(os.path.join(out,path),format="PNG")) for path,size in (("res/mipmap-xxxhdpi/icon.png",192),("assets/Con.png",256))]' "$OUT"
+fi
 cp THIRD-PARTY-NOTICES.md "$OUT/assets/"
 mkdir -p "$OUT/assets/licenses" && cp Resources/Licenses/Swift.txt Resources/Licenses/Swift-Foundation.txt Resources/Licenses/ICU.txt "$OUT/assets/licenses/"
 "$TOOLS/aapt2" compile -o "$OUT/resources.zip" "$OUT/res/mipmap-xxxhdpi/icon.png"
