@@ -18,5 +18,6 @@
         <service android:name=".StreamService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <activity android:name=".StreamActivity" android:exported="false" android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density" />
+        <activity android:name=".GameHubActivity" android:exported="false" android:screenOrientation="unspecified" />
     </application>
 </manifest>
