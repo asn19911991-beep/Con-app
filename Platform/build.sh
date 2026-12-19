@@ -227,7 +227,8 @@ build_target() {
                 export ANDROID_NDK_HOME="$ndk" ANDROID_PLATFORM=android-28
                 export CC_armv7_linux_androideabi="$bin/armv7a-linux-androideabi28-clang"
                 export AR_armv7_linux_androideabi="$bin/llvm-ar"
-                export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER="$bin/armv7a-linux-androideabi28-clang"\n                export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_RUSTFLAGS="-C link-arg=--sysroot=$ndk/toolchains/llvm/prebuilt/$(basename "$(dirname "$bin")")/sysroot"
+                export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER="$bin/armv7a-linux-androideabi28-clang"
+                export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_RUSTFLAGS="-C link-arg=--sysroot=$ndk/toolchains/llvm/prebuilt/$(basename "$(dirname "$bin")")/sysroot"
                 ;;
         esac
         dest="$OUT/$t"
