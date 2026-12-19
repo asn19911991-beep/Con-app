@@ -224,8 +224,7 @@ build_target() {
                 esac
                 case "$(uname -s)" in Darwin) host=darwin-x86_64 ;; *) host=linux-x86_64 ;; esac
                 bin="$NDK/toolchains/llvm/prebuilt/$host/bin"
-                linker="$bin/$ndk_target-28-clang"
-                [ -x "$linker" ] || linker="$bin/$ndk_target-28-clang"
+                linker="$bin/$ndk_target${ANDROID_API:-28}-clang"
                 [ -x "$linker" ] || { say "missing Android NDK linker $linker"; exit 1; }
                 target_env=$(printf '%s' "$t" | tr 'a-z-' 'A-Z_')
                 eval "CARGO_TARGET_${target_env}_LINKER=\$linker"
