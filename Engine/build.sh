@@ -211,22 +211,8 @@ check_target() {
             say "  ARMv7 API library directory: $api_lib"
             if [ -d "$api_lib" ]; then ls -la "$api_lib" >&2; else say "  ERROR: ARMv7 API library directory does not exist"; fi
             "$bin/$clang_target$ANDROID_API-clang" --print-search-dirs >&2 || true
-            # Rust's generated -lc appears before user -L flags; pass the NDK libc stub by absolute path.
-            linker="$tmp/android-linker"
-            cat >"$linker" <<EOF
-#!/bin/bash
-args=()
-for arg in "\$@"; do
-    if [[ "\$arg" == "-lc" ]]; then
-        args+=("$api_lib/libc.so")
-    else
-        args+=("\$arg")
-    fi
-done
-exec "$bin/$clang_target$ANDROID_API-clang" --sysroot="$sysroot" "${args[@]}"
-EOF
-            chmod +x "$linker"
-            rustc "$@" "$exe" -C "linker=$linker" $(link_args "$lib" "$libs") >"$tmp/out.txt" 2>&1 || result=1
+            # Use the NDK's target clang directly; its sysroot already contains the API-specific libc stub.
+            rustc "$@" "$exe" -C "linker=$bin/$clang_target$ANDROID_API-clang" $(link_args "$lib" "$libs") >"$tmp/out.txt" 2>&1 || result=1
             [ "$result" = 0 ] && say "  link check linked (not run on this host)"
             ;;
         x86_64-pc-windows-msvc)
@@ -304,12 +290,26 @@ build_target() {
             (cd "$ENGINE" && cargo clean --release --target "$t" -p opusic-sys >/dev/null 2>&1) || true
         fi
         log=$(mktemp "${TMPDIR:-/tmp}/con-engine-build.XXXXXX")
-        if ! (cd "$ENGINE" && cargo rustc --release --lib --target "$t" -- --print native-static-libs) >"$log" 2>&1; then
+        if ! (cd "$ENGINE" && CARGO_TERM_COLOR=never cargo rustc --color never --release --lib --target "$t" -- --print native-static-libs) >"$log" 2>&1; then
             tail -40 "$log" >&2
             rm -f "$log"
             exit 1
         fi
-        libs=$(sed -n 's/.*native-static-libs: //p' "$log" | tail -1)
+        # Cargo/rustc may emit ANSI color escapes even in CI; never let them become part of a linker flag.
+        libs=$(python3 - "$log" <<'PY'
+import re, sys
+text = open(sys.argv[1], encoding="utf-8", errors="replace").read()
+text = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", text)
+matches = re.findall(r"native-static-libs:\s*(.*)", text)
+if not matches:
+    raise SystemExit("native-static-libs line missing from cargo output")
+print(matches[-1].strip())
+PY
+)
+        case " $libs " in
+            *" -lc "*) ;;
+            *) say "ERROR: native-static-libs output is incomplete: $libs"; rm -f "$log"; exit 1 ;;
+        esac
         rm -f "$log"
         printf '%s' "$settings" >"$stamp"
         name=$(lib_name "$t")
