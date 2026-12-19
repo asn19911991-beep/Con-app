@@ -7,7 +7,8 @@ import sys
 
 library, ndk = sys.argv[1], sys.argv[2]
 abi = sys.argv[3] if len(sys.argv) > 3 else 'arm64-v8a'
-arch = {'arm64-v8a': 'aarch64', 'x86_64': 'x86_64'}[abi]
+arch = {'armeabi-v7a': 'armv7', 'arm64-v8a': 'aarch64', 'x86_64': 'x86_64'}[abi]
+ndk_triple = {'armeabi-v7a': 'arm-linux-androideabi', 'arm64-v8a': 'aarch64-linux-android', 'x86_64': 'x86_64-linux-android'}[abi]
 tools = sorted(glob.glob(ndk + '/toolchains/llvm/prebuilt/*'))[0]
 sdks = os.path.expanduser('~/Library/org.swift.swiftpm/swift-sdks')
 
@@ -18,7 +19,7 @@ needed = [line.split('[')[1].split(']')[0] for line in run(tools + '/bin/llvm-re
 places, runtime = {}, []
 for name in needed:
     swift = [path for path in glob.glob(sdks + '/*android*/**/' + name, recursive=True) if arch in path]
-    system = glob.glob('%s/sysroot/usr/lib/%s-linux-android/28/%s' % (tools, arch, name))
+    system = glob.glob('%s/sysroot/usr/lib/%s/28/%s' % (tools, ndk_triple, name))
     places[name] = (swift + system or [None])[0]
     if swift:
         runtime.append(name)
