@@ -36,6 +36,9 @@ jobs:
           bash -n Scripts/android-env.sh
           bash -n Scripts/build-shared-android.sh
           bash -n Scripts/build-android-check-app.sh
+          bash -n Scripts/test-shared-android.sh
+          bash -n Scripts/check-shared-sdk.sh
+          bash -n Scripts/check-shared-systems.sh
           sh -n Engine/build.sh
           sh -n Platform/build.sh
           python3 -m py_compile Scripts/check-android-library.py
@@ -44,6 +47,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          cat > "$RUNNER_TEMP/fake-swift" <<'EOF'
+          #!/bin/sh
+          if [ "$1" = sdk ] && [ "$2" = list ]; then
+            echo "swift-6.4.4-RELEASE_android"
+            exit 0
+          fi
+          exit 1
+          EOF
+          chmod +x "$RUNNER_TEMP/fake-swift"
+          export SWIFT="$RUNNER_TEMP/fake-swift"
           source Scripts/android-env.sh
           test -x "$ADB"
           android_abi armeabi-v7a
@@ -51,6 +64,8 @@ jobs:
           test "$TRIPLE" = "armv7-unknown-linux-android28"
           test "$NDK_TARGET" = "armv7a-linux-androideabi"
           test "$ANDROID_SDK" = "$ANDROID_HOME"
+          android_swift_sdk
+          test "$ANDROID_SWIFT_SDK" = "swift-6.4.4-RELEASE_android"
 
       - name: Compile all Android Java sources
         shell: bash
