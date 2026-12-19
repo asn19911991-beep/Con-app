@@ -26,6 +26,7 @@ elif [ "$HOST_OS" = Darwin ]; then
 else
   SWIFT_SDKS_DIR="$HOME/.swiftpm/swift-sdks"
 fi
+export SWIFT_SDKS_DIR
 SCRATCH="$WORK/sole-android-build"
 android_abi() {
   ABI="$1"
