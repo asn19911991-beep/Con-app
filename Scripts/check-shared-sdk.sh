@@ -11,7 +11,7 @@ elif [ -x "$HOME/Library/Developer/Toolchains/swift-latest.xctoolchain/usr/bin/s
 else
   SWIFT="$(command -v swift 2>/dev/null || true)"
 fi
-[[ -x "$SWIFT" ]] || { echo "No swift.org compiler at $TOOLCHAIN. See docs/BUILD.md."; exit 2; }
+[[ -x "$SWIFT" ]] || { echo "No swift.org compiler found at $SWIFT. See docs/BUILD.md."; exit 2; }
 [[ -n "$("$SWIFT" sdk list 2>/dev/null)" ]] || { echo "No Swift SDK is installed for the swift.org compiler. See docs/BUILD.md."; exit 2; }
 [[ -f work/platform-rust/include/con_platform.h ]] || { echo "No C interface of the platform code: run Platform/build.sh (any target) first."; exit 2; }
 SCRATCH=work/sole-linux-build
