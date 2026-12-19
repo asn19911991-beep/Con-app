@@ -8,7 +8,8 @@ android_device
 android_runtime
 LOG="$WORK/android/$ABI/logs/shared-tests.log"
 mkdir -p "$(dirname "$LOG")"
-if ! "$SWIFT" build --build-tests --swift-sdk "$TRIPLE" --scratch-path "$SCRATCH" > "$LOG" 2>&1; then
+android_swift_sdk
+if ! "$SWIFT" build --build-tests --swift-sdk "$ANDROID_SWIFT_SDK" --triple "$TRIPLE" --scratch-path "$SCRATCH" > "$LOG" 2>&1; then
   sed -E 's/\x1b\[[0-9;]*m//g' "$LOG" | grep -E "error:" | grep -v SwiftCompile | sort -u | head -30 >&2
   echo "The tests do not build for Android $ABI. See $LOG" >&2
   exit 1
