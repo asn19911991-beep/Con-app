@@ -1,0 +1,110 @@
+name: Android ARMv7 native build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "**"
+    paths:
+      - "Android/**"
+      - "Engine/**"
+      - "Platform/**"
+      - "Sources/**"
+      - "Tools/**"
+      - "Package.swift"
+      - "Scripts/**"
+      - ".github/workflows/android-armv7-build.yml"
+  pull_request:
+    paths:
+      - "Android/**"
+      - "Engine/**"
+      - "Platform/**"
+      - "Sources/**"
+      - "Tools/**"
+      - "Package.swift"
+      - "Scripts/**"
+      - ".github/workflows/android-armv7-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-armv7:
+    name: Build ARMv7 native libraries and check APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-35;build-tools;35.0.0"
+          accept-android-sdk-licenses: true
+
+      - name: Set up Swift 6.4.4
+        uses: swift-actions/setup-swift@v2
+        with:
+          swift-version: "6.4.4"
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install native build dependencies and Android NDK r30
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build pkg-config
+          mkdir -p work/swift-toolchain
+          curl -fL --retry 3 \
+            https://dl.google.com/android/repository/android-ndk-r30-linux.zip \
+            -o "$RUNNER_TEMP/android-ndk-r30.zip"
+          unzip -q "$RUNNER_TEMP/android-ndk-r30.zip" -d work/swift-toolchain
+          echo "ANDROID_NDK_HOME=$GITHUB_WORKSPACE/work/swift-toolchain/android-ndk-r30" >> "$GITHUB_ENV"
+
+      - name: Install the matching Swift SDK for Android
+        shell: bash
+        run: |
+          set -euo pipefail
+          swift sdk install \
+            https://download.swift.org/swift-6.4.4-release/android-sdk/swift-6.4.4-RELEASE/swift-6.4.4-RELEASE_android.artifactbundle.tar.gz \
+            --checksum 02cbb6152920de71709c135d21e4b6797ee136825f834ed68396246f4a20f770
+          swift sdk list
+          swift --version
+
+      - name: Build Rust engine for 32-bit ARM
+        run: Engine/build.sh armv7-linux-androideabi
+
+      - name: Build Android platform libraries for 32-bit ARM
+        run: Platform/build.sh armv7-linux-androideabi
+
+      - name: Build Swift shared library for ARMv7
+        run: ./Scripts/build-shared-android.sh armeabi-v7a
+
+      - name: Package and verify Android 9 ARMv7 check APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./Scripts/build-android-check-app.sh armeabi-v7a
+          APK=work/android/armeabi-v7a/con-check.apk
+          test -s "$APK"
+          unzip -l "$APK" | grep -E 'lib/armeabi-v7a/libConShared.so'
+          unzip -l "$APK" | grep -E 'lib/armeabi-v7a/libswiftCore.so'
+          unzip -l "$APK" | grep -E 'lib/armeabi-v7a/libc\+\+_shared.so'
+          echo "Verified ARMv7 APK: $APK"
+
+      - name: Upload ARMv7 check APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: con-android-armv7-check
+          path: work/android/armeabi-v7a/con-check.apk
+          if-no-files-found: error
+          retention-days: 7
