@@ -105,11 +105,20 @@ Compiles only. Android, Linux and Windows are built in full — see below.
 Order from scratch (a device connected over USB with debugging enabled; several devices — `ANDROID_SERIAL`):
 
 ```sh
-Engine/build.sh aarch64-linux-android # engine → work/engine-rust/aarch64-linux-android
-Platform/build.sh aarch64-linux-android # platform code → work/platform-rust/aarch64-linux-android
-./Scripts/build-shared-android.sh     # shared code + engine → work/android/arm64-v8a/libConShared.so
-./Scripts/build-android-check-app.sh  # Con app for Android → work/android/arm64-v8a/con-check.apk
-./Scripts/run-android-check-app.sh    # install, launch, wait for the catalog
+# ARM64:
+Engine/build.sh aarch64-linux-android
+Platform/build.sh aarch64-linux-android
+./Scripts/build-shared-android.sh arm64-v8a
+./Scripts/build-android-check-app.sh arm64-v8a
+
+# ARMv7 (32-bit Android):
+Engine/build.sh armv7-linux-androideabi
+Platform/build.sh armv7-linux-androideabi
+./Scripts/build-shared-android.sh armeabi-v7a
+./Scripts/build-android-check-app.sh armeabi-v7a
+
+# Install and launch the selected ABI build (device must support that ABI):
+./Scripts/run-android-check-app.sh
 ```
 
 On Android the system may refuse the engine thread priority (nice −8) to a program run from `adb shell`; the test then only checks that the thread requested it.
