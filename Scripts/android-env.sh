@@ -75,6 +75,7 @@ android_runtime() {
   [[ -f "$RUNTIME/libswiftCore.so" ]] || { echo "No Swift libraries for Android $ABI in the Swift SDK for Android." >&2; exit 2; }
   LIBCXX="$(ls -d "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/* | head -1)/sysroot/usr/lib/$NDK_ARCH-linux-androideabi/libc++_shared.so"
   [[ -f "$LIBCXX" ]] || LIBCXX="$(ls -d "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/* | head -1)/sysroot/usr/lib/$NDK_ARCH-linux-android/libc++_shared.so"
+  [[ -f "$LIBCXX" ]] || { echo "No Android NDK libc++_shared.so for $ABI (looked under $ANDROID_NDK_HOME)." >&2; exit 2; }
 }
 android_device() {
   SERIAL="${ANDROID_SERIAL:-$("$ADB" devices | awk 'NR > 1 && $2 == "device" { print $1; exit }')}"
