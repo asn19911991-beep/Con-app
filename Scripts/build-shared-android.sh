@@ -10,7 +10,8 @@ PRODUCTS=Release-android-$ARCH
 LOG="$OUT/logs/shared.log"
 mkdir -p "$OUT/logs"
 rm -f "$SCRATCH/out/Products/$PRODUCTS/libConShared.so"
-if ! "$SWIFT" build --swift-sdk "$TRIPLE" --product ConShared -c release --scratch-path "$SCRATCH" -Xswiftc -file-prefix-map -Xswiftc "$HOME=~" -Xcc -ffile-prefix-map="$HOME=~" > "$LOG" 2>&1; then
+android_swift_sdk
+if ! "$SWIFT" build --swift-sdk "$ANDROID_SWIFT_SDK" --triple "$TRIPLE" --product ConShared -c release --scratch-path "$SCRATCH" -Xswiftc -file-prefix-map -Xswiftc "$HOME=~" -Xcc -ffile-prefix-map="$HOME=~" > "$LOG" 2>&1; then
   grep -E "error:|undefined" "$LOG" | sort -u | head -30 >&2
   echo "The shared code does not build for Android $ABI. See $LOG" >&2
   exit 1
