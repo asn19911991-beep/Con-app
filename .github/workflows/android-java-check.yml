@@ -67,6 +67,23 @@ jobs:
           test "$SWIFT_SDKS_DIR" = "$HOME/.swiftpm/swift-sdks"
           android_swift_sdk
           test "$ANDROID_SWIFT_SDK" = "swift-6.4.4-RELEASE_android"
+          mkdir -p "$WORK/engine-rust/armv7-linux-androideabi"
+          mkdir -p "$WORK/platform-rust/armv7-linux-androideabi" "$WORK/platform-rust/include"
+          touch "$WORK/engine-rust/armv7-linux-androideabi/libcon_engine.a"
+          touch "$WORK/platform-rust/armv7-linux-androideabi/libcon_platform.a"
+          touch "$WORK/platform-rust/armv7-linux-androideabi/libcon_android.a"
+          touch "$WORK/platform-rust/armv7-linux-androideabi/libcon_android_check.a"
+          touch "$WORK/platform-rust/include/con_platform.h"
+          touch "$WORK/platform-rust/include/con_android.h"
+          touch "$WORK/platform-rust/include/con_android_check.h"
+          android_libraries
+          mkdir -p "$SWIFT_SDKS_DIR/swift-6.4.4-RELEASE_android.artifactbundle/swift-6.4.4-RELEASE_android/swift-android/swift-resources/usr/lib/swift-armv7/android"
+          touch "$SWIFT_SDKS_DIR/swift-6.4.4-RELEASE_android.artifactbundle/swift-6.4.4-RELEASE_android/swift-android/swift-resources/usr/lib/swift-armv7/android/libswiftCore.so"
+          mkdir -p "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/arm-linux-androideabi"
+          touch "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/arm-linux-androideabi/libc++_shared.so"
+          android_runtime
+          test -f "$RUNTIME/libswiftCore.so"
+          test -f "$LIBCXX"
 
       - name: Compile all Android Java sources
         shell: bash
