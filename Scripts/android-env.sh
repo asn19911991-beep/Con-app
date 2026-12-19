@@ -3,7 +3,7 @@ export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$WORK/swift-toolchain/android-ndk-r
 SWIFT="${SWIFT_ORG_TOOLCHAIN:-$HOME/Library/Developer/Toolchains/swift-latest.xctoolchain}/usr/bin/swift"
 ADB="${ADB:-$HOME/Library/Android/sdk/platform-tools/adb}"
 SCRATCH="$WORK/sole-android-build"
-SWIFT_SDKS_DIR="${SWIFT_SDKS_DIR:-$HOME/Library/org.swift.swiftpm/swift-sdks}"
+export SWIFT_SDKS_DIR="${SWIFT_SDKS_DIR:-$HOME/Library/org.swift.swiftpm/swift-sdks}"
 android_abi() {
   ABI="$1"
   case "$ABI" in
