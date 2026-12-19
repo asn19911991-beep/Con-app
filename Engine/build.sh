@@ -211,6 +211,7 @@ check_target() {
             say "  ARMv7 API library directory: $api_lib"
             if [ -d "$api_lib" ]; then ls -la "$api_lib" >&2; else say "  ERROR: ARMv7 API library directory does not exist"; fi
             "$bin/$clang_target$ANDROID_API-clang" --print-search-dirs >&2 || true
+            # Rust may invoke this wrapper with linker arguments that must remain separate shell arguments.
             linker="$tmp/android-linker"
             cat >"$linker" <<EOF
 #!/bin/sh
