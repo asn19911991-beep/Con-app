@@ -33,6 +33,7 @@ for library in "$RUNTIME"/*.so; do
   case "$(basename "$library")" in libXCTest.so|libTesting.so|lib_Testing*) ;; *) cp "$library" "$OUT/stage/lib/$ABI/" ;; esac
 done
 cp "$LIBCXX" "$OUT/stage/lib/$ABI/"
+"$PYTHON" Scripts/check-android-abi.py "$OUT/stage/lib/$ABI" "$ABI" "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$(basename "$(dirname "$(dirname "$ANDROID_NDK_HOME")")")/bin/llvm-readelf"
 cp "$OUT/dex/classes.dex" "$OUT/stage/"
 (cd "$OUT/stage" && zip -q -r ../unsigned.apk classes.dex lib)
 "$TOOLS/zipalign" -f -p 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
