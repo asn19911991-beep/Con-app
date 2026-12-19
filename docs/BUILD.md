@@ -112,6 +112,8 @@ Platform/build.sh armv7-linux-androideabi # ARMv7 platform libraries
 CON_ANDROID_ABI=armeabi-v7a ./Scripts/run-android-check-app.sh # install and launch on an ARMv7 device
 
 For the original 64-bit build, use `aarch64-linux-android` and omit the ABI argument (the default remains `arm64-v8a`). ARMv7 targets Android 9 / API 28 and requires an Android Swift SDK containing the `armv7` runtime plus the NDK r30 toolchain.
+
+On Linux, set `SWIFT_ORG_TOOLCHAIN` to the extracted swift.org toolchain directory, `SWIFT_SDKS_DIR` to the directory containing the installed Android Swift SDK bundle, `ANDROID_NDK_HOME` to NDK r30, `ANDROID_SDK` to the Android SDK root, and `JAVA_HOME` to JDK 21. Install Python Pillow (`python3 -m pip install --user Pillow`) for icon resizing. Then run `bash Scripts/build-android-armv7.sh`; it builds the Rust engine, Android platform libraries, Swift shared library and signed check APK in one sequence. The result is `work/android/armeabi-v7a/con-check.apk`.
 ```
 
 On Android the system may refuse the engine thread priority (nice −8) to a program run from `adb shell`; the test then only checks that the thread requested it.
