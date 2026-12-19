@@ -214,7 +214,7 @@ check_target() {
             linker="$tmp/android-linker"
             cat >"$linker" <<EOF
 #!/bin/sh
-exec "$bin/$clang_target$ANDROID_API-clang" --sysroot="$sysroot" -L"$api_lib" "$@"
+exec "$bin/$clang_target$ANDROID_API-clang" --sysroot="$sysroot" -L"$api_lib" "\$@"
 EOF
             chmod +x "$linker"
             rustc "$@" "$exe" -C "linker=$linker" $(link_args "$lib" "$libs") >"$tmp/out.txt" 2>&1 || result=1
