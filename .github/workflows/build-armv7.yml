@@ -26,13 +26,13 @@ jobs:
       - name: Check out fork
         uses: actions/checkout@v4
 
-      - name: Install Android NDK r27c
+      - name: Install Android NDK r30
         run: |
           mkdir -p "$GITHUB_WORKSPACE/work/swift-toolchain"
-          curl -fSL "https://dl.google.com/android/repository/android-ndk-r27c-Darwin.zip" -o "$RUNNER_TEMP/android-ndk-r27c.zip"
-          unzip -q "$RUNNER_TEMP/android-ndk-r27c.zip" -d "$GITHUB_WORKSPACE/work/swift-toolchain"
-          test -d "$GITHUB_WORKSPACE/work/swift-toolchain/android-ndk-r27c"
-          echo "ANDROID_NDK_HOME=$GITHUB_WORKSPACE/work/swift-toolchain/android-ndk-r27c" >> "$GITHUB_ENV"
+          curl -fSL "https://dl.google.com/android/repository/android-ndk-r30-Darwin.zip" -o "$RUNNER_TEMP/android-ndk-r30.zip"
+          unzip -q "$RUNNER_TEMP/android-ndk-r30.zip" -d "$GITHUB_WORKSPACE/work/swift-toolchain"
+          test -d "$GITHUB_WORKSPACE/work/swift-toolchain/android-ndk-r30"
+          echo "ANDROID_NDK_HOME=$GITHUB_WORKSPACE/work/swift-toolchain/android-ndk-r30" >> "$GITHUB_ENV"
 
       - name: Set up Swift 6.4.4 and Android SDK
         uses: tryswift/setup-swift@v1
@@ -80,11 +80,14 @@ jobs:
       - name: Build ARMv7 APK
         run: bash Scripts/build-android-armv7.sh
 
-      - name: Verify APK ABI and minimum Android version
+      - name: Verify APK ABI and Android versions
         run: |
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging work/android/armeabi-v7a/con-check.apk | grep -E "sdkVersion:'28'|targetSdkVersion:'35'"
+          BADGING="$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging work/android/armeabi-v7a/con-check.apk)"
+          echo "$BADGING"
+          grep -q "sdkVersion:'28'" <<< "$BADGING"
+          grep -q "targetSdkVersion:'35'" <<< "$BADGING"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify work/android/armeabi-v7a/con-check.apk
-          unzip -l work/android/armeabi-v7a/con-check.apk | grep "lib/armeabi-v7a/libConShared.so"
+          unzip -l work/android/armeabi-v7a/con-check.apk | grep -q "lib/armeabi-v7a/libConShared.so"
 
       - name: Upload ARMv7 APK
         uses: actions/upload-artifact@v4
