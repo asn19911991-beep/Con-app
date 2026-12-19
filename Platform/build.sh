@@ -212,7 +212,27 @@ build_target() {
         rustup target add "$t" >&2
     fi
     (
-        case "$t" in *-apple-darwin) export MACOSX_DEPLOYMENT_TARGET=$MACOS_MIN ;; esac
+        case "$t" in
+            *-apple-darwin) export MACOSX_DEPLOYMENT_TARGET=$MACOS_MIN ;;
+            *-linux-android)
+                NDK="${ANDROID_NDK_HOME:-$ROOT/work/swift-toolchain/android-ndk-r30}"
+                case "$t" in
+                    armv7-linux-androideabi) ndk_target=armv7a-linux-androideabi ;;
+                    aarch64-linux-android) ndk_target=aarch64-linux-android ;;
+                    x86_64-linux-android) ndk_target=x86_64-linux-android ;;
+                    *) say "unsupported Android Rust target: $t"; exit 1 ;;
+                esac
+                case "$(uname -s)" in Darwin) host=darwin-x86_64 ;; *) host=linux-x86_64 ;; esac
+                bin="$NDK/toolchains/llvm/prebuilt/$host/bin"
+                linker="$bin/$ndk_target-28-clang"
+                [ -x "$linker" ] || linker="$bin/$ndk_target-28-clang"
+                [ -x "$linker" ] || { say "missing Android NDK linker $linker"; exit 1; }
+                target_env=$(printf '%s' "$t" | tr 'a-z-' 'A-Z_')
+                eval "CARGO_TARGET_${target_env}_LINKER=\$linker"
+                export "CARGO_TARGET_${target_env}_LINKER"
+                export ANDROID_NDK_HOME="$NDK"
+                ;;
+        esac
         dest="$OUT/$t"
         mkdir -p "$dest" || exit 1
         case "$t" in
