@@ -296,7 +296,14 @@ build_target() {
         mkdir -p "$dest/include"
         cp "$CARGO_TARGET_DIR/$t/release/$name" "$dest/$name"
         if [ "$PREFIX_OPUS" = 1 ]; then
-            prefix_opus "$t" "$dest/$name" || exit 1
+            case "$t" in
+                *-linux-android|armv7-linux-androideabi)
+                    say "  Android: keep the engine's single libopus symbol set unprefixed"
+                    ;;
+                *)
+                    prefix_opus "$t" "$dest/$name" || exit 1
+                    ;;
+            esac
         fi
         cp "$OUT/include/con_engine.h" "$dest/include/con_engine.h"
         printf '%s\n' "$libs" >"$dest/native-libs.txt"
