@@ -54,7 +54,7 @@ setup_target() {
         *-apple-darwin)
             export MACOSX_DEPLOYMENT_TARGET=$MACOS_MIN
             ;;
-        *-linux-android)
+        *-linux-android|armv7-linux-androideabi)
             [ -d "$NDK" ] || { say "no Android NDK at $NDK"; return 1; }
             bin=$(ndk_bin)
             arch=${t%%-*}
@@ -194,7 +194,7 @@ check_target() {
             [ "$PREFIX_OPUS" = 1 ] && run="$run opus"
             MACOSX_DEPLOYMENT_TARGET=$MACOS_MIN rustc "$@" "$exe" $(link_args "$lib" "$libs") >"$tmp/out.txt" 2>&1 || result=1
             ;;
-        *-linux-android)
+        *-linux-android|armv7-linux-androideabi)
             bin=$(ndk_bin); arch=${t%%-*}
             if [ "$arch" = armv7 ]; then clang_target=armv7a-linux-androideabi; else clang_target="$arch-linux-android"; fi
             rustc "$@" "$exe" -C "linker=$bin/$clang_target$ANDROID_API-clang" $(link_args "$lib" "$libs") >"$tmp/out.txt" 2>&1 || result=1
