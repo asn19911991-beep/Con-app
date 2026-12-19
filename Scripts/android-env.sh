@@ -1,7 +1,31 @@
 WORK="$(mkdir -p work && cd work && pwd)"
+HOST_OS="$(uname -s)"
 export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$WORK/swift-toolchain/android-ndk-r30}"
-SWIFT="${SWIFT_ORG_TOOLCHAIN:-$HOME/Library/Developer/Toolchains/swift-latest.xctoolchain}/usr/bin/swift"
-ADB="${ADB:-$HOME/Library/Android/sdk/platform-tools/adb}"
+if [ -z "${ANDROID_SDK:-}" ]; then
+  ANDROID_SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+  if [ -z "$ANDROID_SDK" ]; then
+    if [ "$HOST_OS" = Darwin ]; then ANDROID_SDK="$HOME/Library/Android/sdk"
+    else ANDROID_SDK="$HOME/Android/Sdk"; fi
+  fi
+fi
+export ANDROID_SDK
+if [ -n "${SWIFT:-}" ]; then
+  :
+elif [ -n "${SWIFT_ORG_TOOLCHAIN:-}" ]; then
+  SWIFT="$SWIFT_ORG_TOOLCHAIN/usr/bin/swift"
+elif [ -x "$HOME/Library/Developer/Toolchains/swift-latest.xctoolchain/usr/bin/swift" ]; then
+  SWIFT="$HOME/Library/Developer/Toolchains/swift-latest.xctoolchain/usr/bin/swift"
+else
+  SWIFT="$(command -v swift 2>/dev/null || true)"
+fi
+ADB="${ADB:-$ANDROID_SDK/platform-tools/adb}"
+if [ -n "${SWIFT_SDKS_DIR:-}" ]; then
+  :
+elif [ "$HOST_OS" = Darwin ]; then
+  SWIFT_SDKS_DIR="$HOME/Library/org.swift.swiftpm/swift-sdks"
+else
+  SWIFT_SDKS_DIR="$HOME/.swiftpm/swift-sdks"
+fi
 SCRATCH="$WORK/sole-android-build"
 android_abi() {
   ABI="$1"
@@ -42,7 +66,7 @@ android_libraries() {
   done
 }
 android_runtime() {
-  RUNTIME="$(ls -d "$HOME"/Library/org.swift.swiftpm/swift-sdks/*android*/swift-android/swift-resources/usr/lib/swift-$ARCH/android 2>/dev/null | tail -1 || true)"
+  RUNTIME="$(ls -d "$SWIFT_SDKS_DIR"/*android*/swift-android/swift-resources/usr/lib/swift-$ARCH/android 2>/dev/null | tail -1 || true)"
   [[ -f "$RUNTIME/libswiftCore.so" ]] || { echo "No Swift libraries for Android $ABI in the Swift SDK for Android." >&2; exit 2; }
   LIBCXX="$(ls -d "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/* | head -1)/sysroot/usr/lib/$NDK_ARCH-linux-androideabi/libc++_shared.so"
   [[ -f "$LIBCXX" ]] || LIBCXX="$(ls -d "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/* | head -1)/sysroot/usr/lib/$NDK_ARCH-linux-android/libc++_shared.so"
