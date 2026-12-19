@@ -32,10 +32,18 @@ env_name() { printf '%s' "$1" | tr '-' '_'; }
 env_upper() { printf '%s' "$1" | tr 'a-z-' 'A-Z_'; }
 
 ndk_bin() {
-    case "$HOST_OS" in
-        Darwin) echo "$NDK/toolchains/llvm/prebuilt/darwin-x86_64/bin" ;;
-        *) echo "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin" ;;
-    esac
+    if [ "$HOST_OS" = Darwin ]; then
+        for host in darwin-arm64 darwin-x86_64; do
+            if [ -d "$NDK/toolchains/llvm/prebuilt/$host/bin" ]; then
+                echo "$NDK/toolchains/llvm/prebuilt/$host/bin"
+                return
+            fi
+        done
+    else
+        echo "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+        return
+    fi
+    return 1
 }
 
 cross_clang() {
@@ -113,8 +121,8 @@ prefix_opus() {
     case "$t" in *-apple-*) us=_ ;; *) us= ;; esac
     work=$(mktemp -d "${TMPDIR:-/tmp}/con-engine-prefix.XXXXXX")
     "$bin/llvm-nm" -A -g --defined-only --no-llvm-bc "$lib" 2>/dev/null \
-        | grep -E '\.c\.o(bj)?: ' | awk '{print $NF}' \
-        | sed -n "s/^$us\(_\{0,1\}[A-Za-z][A-Za-z0-9_]*\)\$/\1/p" | sort -u >"$work/names"
+        | grep -E '\\.c\\.o(bj)?: ' | awk '{print $NF}' \
+        | sed -n "s/^$us\\(_\\{0,1\\}[A-Za-z][A-Za-z0-9_]*\\)\\$/\\1/p" | sort -u >"$work/names"
     n=$(wc -l <"$work/names" | tr -d ' ')
     if [ "$n" -lt 100 ]; then
         say "  libopus symbols not found ($n)"
