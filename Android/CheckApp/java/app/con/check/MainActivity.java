@@ -565,6 +565,13 @@ public final class MainActivity extends Activity {
         title.setLetterSpacing(-0.02f);
         title.setMaxLines(3);
         details.addView(title, Look.margins(Look.wrap(), 0, 12, 0, 0));
+        if (game.optBoolean("owned")) {
+            TextView ownedNote = Look.text(this, t("ownedNote"), 13, 500, Look.white(0.78));
+            ownedNote.setMaxLines(3);
+            ownedNote.setPadding(Look.dp(12), Look.dp(9), Look.dp(12), Look.dp(9));
+            ownedNote.setBackground(Look.outlined(Look.white(0.07), 10, Look.white(0.12), 1));
+            details.addView(ownedNote, Look.margins(Look.wrap(), 0, 8, 0, 0));
+        }
         LinearLayout buttons = Look.row(this, 12);
         LinearLayout play = Look.row(this, 10);
         play.setGravity(Gravity.CENTER);
