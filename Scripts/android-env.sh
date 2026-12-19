@@ -61,7 +61,6 @@ android_runtime() {
 }
 android_device() {
   SERIAL="${ANDROID_SERIAL:-$("$ADB" devices | awk 'NR > 1 && $2 == "device" { print $1; exit }')}";
-  "$ADB" devices | awk 'NR > 1 && $2 == "device" { print $1; exit }')}"
   [[ -n "$SERIAL" ]] && "$ADB" -s "$SERIAL" get-state > /dev/null 2>&1 || { echo "No Android device answers: connect one by USB with debugging allowed (ANDROID_SERIAL names one of several)." >&2; exit 2; }
 }
 adb() { "$ADB" -s "$SERIAL" "$@"; }
