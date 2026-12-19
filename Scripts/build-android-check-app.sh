@@ -3,9 +3,12 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 . Scripts/android-env.sh
 android_abi "${1:-arm64-v8a}"
-export JAVA_HOME="${JAVA_HOME:-$WORK/android-sdk/jdk/Contents/Home}"
-export PATH="$JAVA_HOME/bin:$PATH"
-SDK="${ANDROID_SDK:-$HOME/Library/Android/sdk}"
+export JAVA_HOME="${JAVA_HOME:-$WORK/android-sdk/jdk}"
+if [[ ! -x "$JAVA_HOME/bin/javac" && -x "$JAVA_HOME/Contents/Home/bin/javac" ]]; then
+  JAVA_HOME="$JAVA_HOME/Contents/Home"
+fi
+export JAVA_HOME PATH="$JAVA_HOME/bin:$PATH"
+SDK="$ANDROID_SDK"
 TOOLS="$(ls -d "$SDK"/build-tools/* | tail -1)"
 PLATFORM="$(ls -d "$SDK"/platforms/android-* | tail -1)/android.jar"
 LIBRARY="$WORK/android/$ABI/libConShared.so"
@@ -18,8 +21,8 @@ rm -rf "$OUT"; mkdir -p "$OUT/classes" "$OUT/dex" "$OUT/stage/lib/$ABI"
 javac -source 17 -target 17 -Xlint:-options -classpath "$PLATFORM" -d "$OUT/classes" $(find Android/CheckApp/java -name '*.java')
 "$TOOLS/d8" --lib "$PLATFORM" --min-api 28 --output "$OUT/dex" $(find "$OUT/classes" -name '*.class')
 mkdir -p "$OUT/res/mipmap-xxxhdpi" "$OUT/assets"
-sips -s format png -z 192 192 Resources/Con.png --out "$OUT/res/mipmap-xxxhdpi/icon.png" > /dev/null
-sips -s format png -z 256 256 Resources/Con.png --out "$OUT/assets/Con.png" > /dev/null
+cp Resources/Con.png "$OUT/res/mipmap-xxxhdpi/icon.png"
+cp Resources/Con.png "$OUT/assets/Con.png"
 cp THIRD-PARTY-NOTICES.md "$OUT/assets/"
 mkdir -p "$OUT/assets/licenses" && cp Resources/Licenses/Swift.txt Resources/Licenses/Swift-Foundation.txt Resources/Licenses/ICU.txt "$OUT/assets/licenses/"
 "$TOOLS/aapt2" compile -o "$OUT/resources.zip" "$OUT/res/mipmap-xxxhdpi/icon.png"
