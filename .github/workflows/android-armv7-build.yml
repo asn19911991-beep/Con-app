@@ -54,7 +54,6 @@ jobs:
         run: |
           set -euo pipefail
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
-          yes | sdkmanager --licenses >/dev/null
 
       - name: Set up Swift 6.4.4
         uses: swift-actions/setup-swift@v2
