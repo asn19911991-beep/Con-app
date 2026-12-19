@@ -13,6 +13,15 @@ These findings are from the current build scripts:
 3. `Platform/build.sh` uses the same two Android targets. Its Android libraries (JNI/media/audio) must be built for the exact same target as the engine.
 4. `Scripts/build-shared-android.sh` selects its Swift SDK triple from the ABI mapping and checks for architecture-specific Swift runtime libraries. No ARMv7 mapping/runtime path is configured.
 5. `Scripts/build-android-check-app.sh` currently hard-codes `arm64-v8a` when building and packaging the native shared library and Swift runtime.
+6. `Scripts/check-android-library.py` has an ABI-to-architecture lookup containing only `arm64-v8a` and `x86_64`; it also assumes the NDK library directory follows the same architecture string.
+
+## Swift toolchain finding (2026-12-19)
+
+The earlier assumption that Swift Android support excludes ARM32 was too broad. Current Swift Android documentation lists the ARM32 target triple `armv7-unknown-linux-android`, and Swift's Android target support includes `armv7`. This establishes that ARMv7 is a supported Swift target in principle; it does not yet prove that this repository's installed Swift 6.4 SDK artifact contains every required ARMv7 runtime library. The exact SDK bundle still needs inspection during a real build.
+
+References:
+- https://docs.swift.org/latest/documentation/swiftandroid/gettingstarted/
+- https://github.com/swiftlang/swift/blob/main/docs/Android.md
 
 ## Why a manifest-only change is unsafe
 
@@ -20,10 +29,9 @@ Adding `armeabi-v7a` to an APK or changing an ABI label does not convert native 
 
 ## Next engineering gate
 
-Before enabling ARMv7 in the app:
-
-- Confirm that the exact Swift 6.4 Android SDK/toolchain used by this project supports a 32-bit ARM Android target and supplies its standard libraries.
-- Add a consistent Rust target, NDK clang/linker configuration and ABI mapping only after toolchain support is confirmed.
+- Inspect the exact Swift 6.4 Android SDK artifact used by this project and verify its ARMv7 runtime directory and libraries.
+- Add the correct Rust target (`armv7-linux-androideabi`), NDK ARMv7 clang target mapping, linker settings and ABI mapping consistently across Engine, Platform and shared-library scripts.
+- Update the native-library verifier to understand ARMv7 ELF and NDK system-library paths.
 - Build the engine, platform JNI/media/audio libraries, shared Swift code and every runtime dependency for that ABI.
 - Inspect every packaged `.so` with ELF tools and verify it is ELF32 / ARM.
 - Build and sign the APK, inspect its APK ABI contents, then install and launch it on a physical Android 9 ARMv7 device.
@@ -31,7 +39,8 @@ Before enabling ARMv7 in the app:
 ## Current status
 
 - Android API 28 minimum: configured in the existing check-app build.
-- ARMv7: **not supported by the current build scripts**.
+- Swift Android ARMv7 target: documented upstream; exact project SDK runtime still unverified.
+- Con Android ARMv7: **not supported by the current repository build scripts**.
 - ARMv7 APK: **not produced**.
 - Physical-device installation test: **not performed**.
 
