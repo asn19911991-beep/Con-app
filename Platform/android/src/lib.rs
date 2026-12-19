@@ -12,5 +12,5 @@ fn now_us() -> i64 {
         tv_nsec: 0,
     };
     unsafe { libc::clock_gettime(libc::CLOCK_MONOTONIC, &mut time) };
-    time.tv_sec * 1_000_000 + time.tv_nsec / 1000
+    (time.tv_sec as i64) * 1_000_000 + (time.tv_nsec as i64) / 1000
 }
