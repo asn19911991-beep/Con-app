@@ -37,6 +37,12 @@ Adding `armeabi-v7a` to an APK or changing an ABI label does not convert native 
 - Inspect every packaged `.so` with ELF tools and verify it is ELF32 / ARM.
 - Build and sign the APK, inspect its APK ABI contents, then install and launch it on a physical Android 9 ARMv7 device.
 
+## Latest CI evidence (2026-12-19)
+
+- `50461835661` on commit `f98ca112`: **passed**. It validated build-script syntax, Linux ABI mapping, Swift Android SDK runtime-path discovery with a nested artifact-bundle layout, NDK `libc++_shared.so` discovery, and compilation of all Android Java sources. [Workflow run](https://github.com/asn19911991-beep/Con-app/actions/runs/50461835661).
+- `50461827137` on the preceding commit `b4e2ebac`: **failed** in the synthetic runtime-path test because its fixture did not match the nested SDK layout. The fixture/path correction is present in `f98ca112`; the later run above passed. [Earlier workflow run](https://github.com/asn19911991-beep/Con-app/actions/runs/50461827137).
+- These are environment and Java checks only. They are not evidence of a real Rust/Swift ARMv7 compile or a device-ready APK.
+
 ## Current status
 
 - Android API 28 minimum: configured in the existing check-app build.
