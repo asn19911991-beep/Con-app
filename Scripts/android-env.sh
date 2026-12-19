@@ -60,7 +60,7 @@ android_runtime() {
   LIBCXX="$(ls -d "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/* | head -1)/sysroot/usr/lib/$NDK_ARCH/libc++_shared.so"
 }
 android_device() {
-  SERIAL="${ANDROID_SERIAL:-$("
+  SERIAL="${ANDROID_SERIAL:-$("$ADB" devices | awk 'NR > 1 && $2 == "device" { print $1; exit }')}";
   "$ADB" devices | awk 'NR > 1 && $2 == "device" { print $1; exit }')}"
   [[ -n "$SERIAL" ]] && "$ADB" -s "$SERIAL" get-state > /dev/null 2>&1 || { echo "No Android device answers: connect one by USB with debugging allowed (ANDROID_SERIAL names one of several)." >&2; exit 2; }
 }
