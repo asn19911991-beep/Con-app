@@ -214,7 +214,7 @@ build_target() {
     (
         case "$t" in
             *-apple-darwin) export MACOSX_DEPLOYMENT_TARGET=$MACOS_MIN ;;
-            *-linux-android)
+            *-linux-android|armv7-linux-androideabi)
                 NDK="${ANDROID_NDK_HOME:-$ROOT/work/swift-toolchain/android-ndk-r30}"
                 case "$t" in
                     armv7-linux-androideabi) ndk_target=armv7a-linux-androideabi ;;
@@ -240,7 +240,7 @@ build_target() {
         esac
         build_lib "$t" "$dest" "" "$(lib_name "$t")" native-libs.txt "$symbols" || exit 1
         case "$t" in
-            *-linux-android) build_android "$t" "$dest" || exit 1 ;;
+            *-linux-android|armv7-linux-androideabi) build_android "$t" "$dest" || exit 1 ;;
         esac
         desktop=0
         if desktop_setup "$t"; then
