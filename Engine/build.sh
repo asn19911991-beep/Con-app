@@ -23,9 +23,9 @@ say() { printf '%s\n' "$*" >&2; }
 if [ "$#" -gt 0 ]; then
     TARGETS="$*"
 elif [ "$HOST_OS" = Darwin ]; then
-    TARGETS="aarch64-apple-darwin aarch64-linux-android x86_64-linux-android x86_64-pc-windows-msvc aarch64-unknown-linux-gnu x86_64-unknown-linux-gnu"
+    TARGETS="aarch64-apple-darwin aarch64-linux-android armv7-linux-androideabi x86_64-linux-android x86_64-pc-windows-msvc aarch64-unknown-linux-gnu x86_64-unknown-linux-gnu"
 else
-    TARGETS="$HOST_ARCH-unknown-linux-gnu aarch64-linux-android x86_64-linux-android x86_64-pc-windows-msvc"
+    TARGETS="$HOST_ARCH-unknown-linux-gnu aarch64-linux-android armv7-linux-androideabi x86_64-linux-android x86_64-pc-windows-msvc"
 fi
 
 env_name() { printf '%s' "$1" | tr '-' '_'; }
@@ -59,9 +59,10 @@ setup_target() {
             bin=$(ndk_bin)
             arch=${t%%-*}
             export ANDROID_NDK_HOME="$NDK" ANDROID_PLATFORM="android-$ANDROID_API"
-            export "CC_$tn=$bin/$arch-linux-android$ANDROID_API-clang"
+            if [ "$arch" = armv7 ]; then clang_target=armv7a-linux-androideabi; else clang_target="$arch-linux-android"; fi
+            export "CC_$tn=$bin/$clang_target$ANDROID_API-clang"
             export "AR_$tn=$bin/llvm-ar"
-            export "CARGO_TARGET_${tu}_LINKER=$bin/$arch-linux-android$ANDROID_API-clang"
+            export "CARGO_TARGET_${tu}_LINKER=$bin/$clang_target$ANDROID_API-clang"
             ;;
         x86_64-pc-windows-msvc)
             [ -d "$XWIN/crt/include" ] || { say "no Windows SDK at $XWIN (Scripts/windows-sdk.sh)"; return 1; }
@@ -195,7 +196,8 @@ check_target() {
             ;;
         *-linux-android)
             bin=$(ndk_bin); arch=${t%%-*}
-            rustc "$@" "$exe" -C "linker=$bin/$arch-linux-android$ANDROID_API-clang" $(link_args "$lib" "$libs") >"$tmp/out.txt" 2>&1 || result=1
+            if [ "$arch" = armv7 ]; then clang_target=armv7a-linux-androideabi; else clang_target="$arch-linux-android"; fi
+            rustc "$@" "$exe" -C "linker=$bin/$clang_target$ANDROID_API-clang" $(link_args "$lib" "$libs") >"$tmp/out.txt" 2>&1 || result=1
             [ "$result" = 0 ] && say "  link check linked (not run on this host)"
             ;;
         x86_64-pc-windows-msvc)
