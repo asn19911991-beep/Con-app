@@ -2,7 +2,7 @@
 
 What exists on Android today: the shared code and the engine as one library, a bridge to Java, the decoder and sound, and **the Con app for Android** with screens modeled on the Mac app: a library with cover art, the game page, launch, the stream with its panel and menu, settings, sign-in, consoles. It grew out of the check app and kept its package (`app.con.check`) and folder (`Android/CheckApp`), so that an update does not reset the sign-in on the phone. It is not a product yet: there is no store build, and it has been tested on one phone. The overall picture of the port is in [Porting.md](../Porting.md); the build is in [BUILD.md](BUILD.md).
 
-Tested on a Pixel 10 Pro (Android 17, arm64). The minimum Android version is 9 (API 28).
+Tested on a Pixel 10 Pro (Android 17, arm64). The minimum Android version is 9 (API 28). This fork adds an experimental `armeabi-v7a` build path for 32-bit ARM; it still requires a successful native build and device test before it can be considered supported.
 
 ## What it is made of
 
@@ -25,7 +25,7 @@ SoleLogic · SoleCloud · SoleEngine · SoleCore      shared code, the same as o
 engine (Engine/, Rust), built for Android
 ```
 
-Everything except Java is linked into one library, `libConShared.so` (`work/android/<abi>/`). The engine is `work/engine-rust/<arch>-linux-android/libcon_engine.a` (`Engine/build.sh aarch64-linux-android`, see [ARCHITECTURE.md](ARCHITECTURE.md), "Engine"), with libopus inside it; Con's platform code is `work/platform-rust/<arch>-linux-android/libcon_platform.a` and the Android side `libcon_android.a` (`Platform/build.sh aarch64-linux-android`; the header `con_android.h` is made by cbindgen). The check program `ConAndroidCheck` also links `libcon_android_check.a` (`Platform/android-check`: an off-screen window and a test stream from the device's encoder); none of this goes into the app. `check-android-library.py` checks that the library exports `JNI_OnLoad` and all the native methods of `Shared.java`. The app also carries the Swift libraries from the Android SDK bundle and `libc++_shared.so` from the NDK.
+Everything except Java is linked into one library, `libConShared.so` (`work/android/<abi>/`). The engine is `work/engine-rust/<target>/libcon_engine.a` (`Engine/build.sh <target>`, see [ARCHITECTURE.md](ARCHITECTURE.md), "Engine"), with libopus inside it; Con's platform code is `work/platform-rust/<target>/libcon_platform.a` and the Android side `libcon_android.a` (`Platform/build.sh <target>`; the header `con_android.h` is made by cbindgen). For 64-bit ARM use `aarch64-linux-android`; for legacy 32-bit ARM use `armv7-linux-androideabi` and package it as `armeabi-v7a`. The check program `ConAndroidCheck` also links `libcon_android_check.a` (`Platform/android-check`: an off-screen window and a test stream from the device's encoder); none of this goes into the app. `check-android-library.py` checks that the library exports `JNI_OnLoad` and all the native methods of `Shared.java`. The app also carries the Swift libraries from the Android SDK bundle and `libc++_shared.so` from the NDK.
 
 ## How Java and the shared code talk
 
