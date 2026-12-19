@@ -1,4 +1,5 @@
 name: Build Con for Android ARMv7
+# Rebuild after adding the explicit NDK libc search path.
 
 on:
   workflow_dispatch:
