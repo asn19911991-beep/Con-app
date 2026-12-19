@@ -1,0 +1,89 @@
+name: Build Con for Android ARMv7
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - armv7-android9
+    paths:
+      - "Android/**"
+      - "Engine/**"
+      - "Platform/**"
+      - "Scripts/**"
+      - "Sources/**"
+      - "Package.swift"
+      - "docs/BUILD.md"
+      - ".github/workflows/build-armv7.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-armv7:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - name: Check out fork
+        uses: actions/checkout@v4
+
+      - name: Set up Swift 6.4.4
+        uses: swift-actions/setup-swift@v2
+        with:
+          swift-version: "6.4.4"
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install build tools
+        run: brew install cmake ninja llvm
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform and build tools
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          yes | sdkmanager --licenses
+
+      - name: Install Android NDK r30
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/work/swift-toolchain"
+          curl -fL "https://dl.google.com/android/repository/android-ndk-r30-darwin.zip" -o "$RUNNER_TEMP/android-ndk-r30.zip"
+          unzip -q "$RUNNER_TEMP/android-ndk-r30.zip" -d "$GITHUB_WORKSPACE/work/swift-toolchain"
+          test -d "$GITHUB_WORKSPACE/work/swift-toolchain/android-ndk-r30"
+
+      - name: Install Swift SDK for Android
+        run: |
+          swift sdk install "https://download.swift.org/swift-6.4.4-release/android-sdk/swift-6.4.4-RELEASE/swift-6.4.4-RELEASE_android.artifactbundle.tar.gz" --checksum "02cbb6152920de71709c135d21e4b6797ee136825f834ed68396246f4a20f770"
+
+      - name: Configure build paths
+        run: |
+          SWIFT_BIN="$(python3 -c 'import os,shutil; print(os.path.realpath(shutil.which("swift")))')"
+          echo "SWIFT_ORG_TOOLCHAIN=$(dirname "$(dirname "$SWIFT_BIN")")" >> "$GITHUB_ENV"
+          echo "SWIFT_SDKS_DIR=$HOME/Library/org.swift.swiftpm/swift-sdks" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$GITHUB_WORKSPACE/work/swift-toolchain/android-ndk-r30" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+
+      - name: Build ARMv7 APK
+        run: bash Scripts/build-android-armv7.sh
+
+      - name: Verify APK ABI and minimum Android version
+        run: |
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging work/android/armeabi-v7a/con-check.apk | grep -E "sdkVersion:'28'|targetSdkVersion:'35'"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify work/android/armeabi-v7a/con-check.apk
+          unzip -l work/android/armeabi-v7a/con-check.apk | grep "lib/armeabi-v7a/libConShared.so"
+
+      - name: Upload ARMv7 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: con-android-armv7-api28
+          path: work/android/armeabi-v7a/con-check.apk
+          if-no-files-found: error
+          retention-days: 14
