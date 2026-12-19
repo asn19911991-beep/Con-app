@@ -29,6 +29,17 @@ jobs:
           packages: "platforms;android-35"
           accept-android-sdk-licenses: true
 
+      - name: Validate Android build script syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash -n Scripts/android-env.sh
+          bash -n Scripts/build-shared-android.sh
+          bash -n Scripts/build-android-check-app.sh
+          sh -n Engine/build.sh
+          sh -n Platform/build.sh
+          python3 -m py_compile Scripts/check-android-library.py
+
       - name: Compile all Android Java sources
         shell: bash
         run: |
