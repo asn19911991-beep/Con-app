@@ -67,7 +67,7 @@ let androidNdkLibraryFolder: String = {
     return "\(ndk)/toolchains/llvm/prebuilt/\(host)/sysroot/usr/lib/\(arch)/28"
 }()
 let androidSystemLibrarySearch: [String] =
-    androidNdkLibraryFolder.isEmpty ? [] : ["-L", androidNdkLibraryFolder]
+    androidNdkLibraryFolder.isEmpty ? [] : ["-L\(androidNdkLibraryFolder)"]
 
 let engineFolder = rustFolder("CON_ENGINE_LIB", "engine-rust")
 let engineLinkerSettings: [LinkerSetting] = [
