@@ -83,7 +83,7 @@ public struct PurchasedTitle: Decodable, Identifiable, Sendable {
     public let productId: String
     public let titleId: String
     public var id: String { productId }
-    public var concept: Concept? { conceptId.flatMap { Int($0) }.map(Concept.init(id:)) }
+    public var conceptID: Int? { conceptId.flatMap(Int.init) }
     public var artworkURL: URL? {
         guard let raw = image?.url, let url = URL(string: raw), url.scheme == "https", url.host != nil else { return nil }
         return url
