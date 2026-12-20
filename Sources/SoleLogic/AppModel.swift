@@ -391,15 +391,19 @@ public enum SettingsSection: String, CaseIterable, Identifiable, Sendable {
         ownedTask = Task {
             defer { ownedTask = nil; loadingOwned = false }
             do {
-                let titles = try await cloudAuthorization.ownedTitles(credential: { try await self.authorization.cloudSSO() })
+                let purchased = try await authorization.purchasedGames()
                 guard revision == accountRevision, !Task.isCancelled else { return }
+                let titles = purchased.map {
+                    CloudEntitlementService.OwnedTitle(productID: $0.productId, licenseID: $0.entitlementId,
+                                                       conceptID: $0.conceptID, name: $0.name)
+                }
                 ownedTitles = titles
                 owned = OwnedLibrary(titles)
-                catalogGames = Library.withOwned(catalogGames, titles: titles, favorites: favoriteIDs)
-                ownedError = titles.isEmpty
-                    ? loc("Sony returned no active game licenses for this account. This may be an empty result, not a loading error.")
+                catalogGames = Library.withPurchased(catalogGames, titles: purchased, favorites: favoriteIDs)
+                ownedError = purchased.isEmpty
+                    ? loc("Sony returned no active PS4 or PS5 purchased games for this account.")
                     : nil
-                Diagnostics.write(["status": "success", "count": titles.count], named: "owned-library.json")
+                Diagnostics.write(["status": "success", "count": purchased.count], named: "owned-library.json")
             } catch {
                 guard revision == accountRevision, !Task.isCancelled else { return }
                 ownedError = Self.ownedLibraryError(error)
