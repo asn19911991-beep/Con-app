@@ -342,6 +342,7 @@ public enum SettingsSection: String, CaseIterable, Identifiable, Sendable {
                 catalogGames.removeAll { $0.cloudBackend != .ps5 }
                 pcCatalogError = nil
                 ownedTitles = []
+                purchasedTitles = []
                 owned = OwnedLibrary()
                 datacenters = []
                 selectedDatacenter = Self.automaticDatacenter
@@ -376,6 +377,7 @@ public enum SettingsSection: String, CaseIterable, Identifiable, Sendable {
         }
     }
     private var ownedTitles: [CloudEntitlementService.OwnedTitle] = []
+    private var purchasedTitles: [PurchasedTitle] = []
     public private(set) var owned: OwnedLibrary {
         willSet { changing() }
         didSet { invalidateLibraryCache(); defaults.set(try? JSONEncoder().encode(owned), forKey: "sole.ownedLibrary"); supplementStreamingCatalog() }
@@ -397,9 +399,10 @@ public enum SettingsSection: String, CaseIterable, Identifiable, Sendable {
                     CloudEntitlementService.OwnedTitle(productID: $0.productId, licenseID: $0.entitlementId,
                                                        conceptID: $0.conceptID, name: $0.name)
                 }
+                purchasedTitles = purchased
                 ownedTitles = titles
                 owned = OwnedLibrary(titles)
-                catalogGames = Library.withPurchased(catalogGames, titles: purchased, favorites: favoriteIDs)
+                catalogGames = Library.withPurchased(catalogGames, titles: purchasedTitles, favorites: favoriteIDs)
                 ownedError = purchased.isEmpty
                     ? loc("Sony returned no active PS4 or PS5 purchased games for this account.")
                     : nil
@@ -530,7 +533,8 @@ public enum SettingsSection: String, CaseIterable, Identifiable, Sendable {
                 guard catalogAttempt == attempt, !Task.isCancelled else { return }
                 unconfirmedCatalog = result.unconfirmed
                 let favorites = favoriteIDs
-                catalogGames = result.titles.map { Library.game($0, favorites: favorites) } + catalogGames.filter { $0.cloudBackend != .ps5 }
+                let refreshed = result.titles.map { Library.game($0, favorites: favorites) } + catalogGames.filter { $0.cloudBackend != .ps5 }
+                catalogGames = Library.withPurchased(refreshed, titles: purchasedTitles, favorites: favorites)
                 if account != nil { await loadPCCatalog(attempt: attempt, force: force) }
             } catch {
                 guard catalogAttempt == attempt, !Task.isCancelled else { return }
@@ -546,7 +550,8 @@ public enum SettingsSection: String, CaseIterable, Identifiable, Sendable {
         do {
             let titles = try await cloudAuthorization.pcTitles(force: force, credential: { try await self.authorization.cloudSSO() })
             guard account != nil, accountRevision == revision, !Task.isCancelled, attempt == nil || catalogAttempt == attempt else { return }
-            catalogGames = Library.withOwned(Library.catalog(catalogGames, replacingStreamed: titles, favorites: favoriteIDs), titles: ownedTitles, favorites: favoriteIDs)
+            let refreshed = Library.withOwned(Library.catalog(catalogGames, replacingStreamed: titles, favorites: favoriteIDs), titles: ownedTitles, favorites: favoriteIDs)
+            catalogGames = Library.withPurchased(refreshed, titles: purchasedTitles, favorites: favoriteIDs)
             pcCatalogError = nil
             supplementStreamingCatalog()
         } catch {
