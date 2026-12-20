@@ -39,6 +39,28 @@ public enum Library {
                         conceptID: title.conceptID, productID: title.productID, cloudBackend: backend)
         }
     }
+    public static func withPurchased(_ catalog: [Game], titles: [PurchasedTitle], favorites: Set<String>) -> [Game] {
+        let purchased = titles.compactMap { title -> Game? in
+            let backend: CloudBackend = title.platform.lowercased().contains("ps5") ? .ps5 : .psPlusPC
+            let id = "purchased:" + title.productId
+            guard !title.name.isEmpty, !title.productId.isEmpty else { return nil }
+            return Game(id: id, title: title.name, platform: backend.console, favorite: favorites.contains(id),
+                        artworkURL: title.artworkURL, conceptID: title.conceptID, productID: title.productId, cloudBackend: backend)
+        }
+        var merged = catalog
+        for game in purchased {
+            if let index = merged.firstIndex(where: { $0.productID == game.productID && $0.cloudBackend == game.cloudBackend }) {
+                let existing = merged[index]
+                merged[index] = Game(id: existing.id, title: game.title, platform: existing.platform,
+                    favorite: existing.favorite || game.favorite, artworkURL: game.artworkURL ?? existing.artworkURL,
+                    conceptID: game.conceptID ?? existing.conceptID, productID: game.productID,
+                    genres: existing.genres, cloudBackend: existing.cloudBackend)
+            } else {
+                merged.append(game)
+            }
+        }
+        return merged.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+    }
     public static func withOwned(_ catalog: [Game], titles: [CloudEntitlementService.OwnedTitle], favorites: Set<String>) -> [Game] {
         let extra = ownedStreamed(titles, favorites: favorites).compactMap { owned -> Game? in
             if let match = catalog.first(where: { $0.cloudBackend == owned.cloudBackend &&
