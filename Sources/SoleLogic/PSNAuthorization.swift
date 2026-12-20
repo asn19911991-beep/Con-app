@@ -274,6 +274,48 @@ public struct SonyLogin: Sendable {
         return titles
     }
 
+    public func purchasedGames() async throws -> [PurchasedTitle] {
+        let token = try await accessToken()
+        let hash = "827a423f6a8ddca4107ac01395af2ec0eafd8396fc7fa204aaf9b7ed2eefa168"
+        var result: [PurchasedTitle] = []
+        var seen = Set<String>()
+        let size = 100
+        for page in 0..<20 {
+            try Task.checkCancellation()
+            var components = URLComponents(string: "https://web.np.playstation.com/api/graphql/v1/op")!
+            let variables: [String: Any] = [
+                "isActive": true, "platform": ["ps4", "ps5"], "size": size,
+                "start": page * size, "sortBy": "ACTIVE_DATE", "sortDirection": "desc"
+            ]
+            let extensions: [String: Any] = ["persistedQuery": ["version": 1, "sha256Hash": hash]]
+            let variablesData = try JSONSerialization.data(withJSONObject: variables, options: [.sortedKeys])
+            let extensionsData = try JSONSerialization.data(withJSONObject: extensions, options: [.sortedKeys])
+            components.queryItems = [
+                URLQueryItem(name: "operationName", value: "getPurchasedGameList"),
+                URLQueryItem(name: "variables", value: String(decoding: variablesData, as: UTF8.self)),
+                URLQueryItem(name: "extensions", value: String(decoding: extensionsData, as: UTF8.self))
+            ]
+            guard let url = components.url else { throw AuthError.unavailable }
+            var request = URLRequest(url: url)
+            request.timeoutInterval = 25
+            request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
+            request.setValue("application/json", forHTTPHeaderField: "Accept")
+            request.setValue("Con/0.5 (PlayStation library)", forHTTPHeaderField: "User-Agent")
+            let (data, response) = try await httpSession.plainData(for: request)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            guard (200..<300).contains(status) else {
+                throw Self.serviceError(status, step: loc("Loading purchased games"), data: data)
+            }
+            let decoded = try JSONDecoder().decode(PurchasedGamesPage.self, from: data)
+            let games = decoded.data.purchasedTitlesRetrieve.games
+            for game in games where game.isActive && !game.productId.isEmpty && seen.insert(game.productId).inserted {
+                result.append(game)
+            }
+            if games.count < size { break }
+        }
+        return result
+    }
+
     public struct TrophyResponse: Sendable {
         public let summaryStatus: Int
         public let titlesStatus: Int?
