@@ -29,15 +29,24 @@ public enum Library {
     }
     public static func ownedStreamed(_ titles: [CloudEntitlementService.OwnedTitle], favorites: Set<String>) -> [Game] {
         titles.compactMap { title in
-            guard PSPlusPCService.supportedProductID(title.productID), let name = title.name, !name.isEmpty else { return nil }
-            let ps4 = title.productID.contains("-CUSA")
-            let id = "pc:" + title.productID
-            return Game(id: id, title: name, platform: ps4 ? "PS4" : "PS3", favorite: favorites.contains(id), artworkURL: nil,
-                        conceptID: title.conceptID, productID: title.productID, cloudBackend: ps4 ? .psPlusPC : .ps3)
+            guard let name = title.name, !name.isEmpty else { return nil }
+            let isPS5 = title.productID.contains("-PPSA")
+            let isPS4 = title.productID.contains("-CUSA")
+            guard isPS5 || PSPlusPCService.supportedProductID(title.productID) else { return nil }
+            let backend: CloudBackend = isPS5 ? .ps5 : (isPS4 ? .psPlusPC : .ps3)
+            let id = (isPS5 ? "owned:" : "pc:") + title.productID
+            return Game(id: id, title: name, platform: backend.console, favorite: favorites.contains(id), artworkURL: nil,
+                        conceptID: title.conceptID, productID: title.productID, cloudBackend: backend)
         }
     }
     public static func withOwned(_ catalog: [Game], titles: [CloudEntitlementService.OwnedTitle], favorites: Set<String>) -> [Game] {
-        let extra = ownedStreamed(titles, favorites: favorites).filter { game in !catalog.contains { $0.productID == game.productID && $0.cloudBackend == game.cloudBackend } }
+        let extra = ownedStreamed(titles, favorites: favorites).compactMap { owned -> Game? in
+            if let match = catalog.first(where: { $0.cloudBackend == owned.cloudBackend &&
+                ($0.productID == owned.productID || (owned.conceptID != nil && $0.conceptID == owned.conceptID)) }) {
+                return nil
+            }
+            return owned
+        }
         guard !extra.isEmpty else { return catalog }
         return (catalog + extra).sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
     }
