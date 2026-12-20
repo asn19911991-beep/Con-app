@@ -64,3 +64,35 @@ public enum PSNTime {
         return lock.withLock { plain.date(from: text) ?? fractional.date(from: text) }
     }
 }
+
+
+public struct PurchasedTitle: Decodable, Identifiable, Sendable {
+    public struct Image: Decodable, Sendable { public let url: String }
+    private enum CodingKeys: String, CodingKey {
+        case conceptId, entitlementId, image, isActive, isDownloadable, isPreOrder, membership, name, platform, productId, titleId
+    }
+    public let conceptId: String?
+    public let entitlementId: String
+    public let image: Image?
+    public let isActive: Bool
+    public let isDownloadable: Bool
+    public let isPreOrder: Bool
+    public let membership: String?
+    public let name: String
+    public let platform: String
+    public let productId: String
+    public let titleId: String
+    public var id: String { productId }
+    public var concept: Concept? { conceptId.flatMap { Int($0) }.map(Concept.init(id:)) }
+    public var artworkURL: URL? {
+        guard let raw = image?.url, let url = URL(string: raw), url.scheme == "https", url.host != nil else { return nil }
+        return url
+    }
+}
+public struct PurchasedGamesPage: Decodable, Sendable {
+    public struct DataContainer: Decodable, Sendable {
+        public struct Result: Decodable, Sendable { public let games: [PurchasedTitle] }
+        public let purchasedTitlesRetrieve: Result
+    }
+    public let data: DataContainer
+}
