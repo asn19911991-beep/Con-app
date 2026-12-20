@@ -381,18 +381,42 @@ public enum SettingsSection: String, CaseIterable, Identifiable, Sendable {
         didSet { invalidateLibraryCache(); defaults.set(try? JSONEncoder().encode(owned), forKey: "sole.ownedLibrary"); supplementStreamingCatalog() }
     }
     public private(set) var loadingOwned = false { willSet { changing() } }
+    public private(set) var ownedError: String? { willSet { changing() } }
     private var ownedTask: Task<Void, Never>?
     public func reloadOwned() {
         guard account != nil, ownedTask == nil else { return }
         let revision = accountRevision
         loadingOwned = true
+        ownedError = nil
         ownedTask = Task {
             defer { ownedTask = nil; loadingOwned = false }
-            guard let titles = try? await cloudAuthorization.ownedTitles(credential: { try await self.authorization.cloudSSO() }),
-                  revision == accountRevision, !Task.isCancelled else { return }
-            ownedTitles = titles
-            owned = OwnedLibrary(titles)
-            catalogGames = Library.withOwned(catalogGames, titles: titles, favorites: favoriteIDs)
+            do {
+                let titles = try await cloudAuthorization.ownedTitles(credential: { try await self.authorization.cloudSSO() })
+                guard revision == accountRevision, !Task.isCancelled else { return }
+                ownedTitles = titles
+                owned = OwnedLibrary(titles)
+                catalogGames = Library.withOwned(catalogGames, titles: titles, favorites: favoriteIDs)
+                ownedError = titles.isEmpty
+                    ? loc("Sony returned no active game licenses for this account. This may be an empty result, not a loading error.")
+                    : nil
+                Diagnostics.write(["status": "success", "count": titles.count], named: "owned-library.json")
+            } catch {
+                guard revision == accountRevision, !Task.isCancelled else { return }
+                ownedError = Self.ownedLibraryError(error)
+                Diagnostics.write(["status": "failed", "error_type": String(describing: type(of: error))], named: "owned-library.json")
+            }
+        }
+    }
+    private static func ownedLibraryError(_ error: Error) -> String {
+        switch error {
+        case CloudEntitlementService.Failure.service(let status):
+            return loc("Sony could not load your game licenses (HTTP %@). Check the PSN sign-in and try again.", status)
+        case CloudEntitlementService.Failure.invalidResponse:
+            return loc("Sony returned an unexpected game-library response. Refresh your PSN sign-in and try again.")
+        case CloudProtocol.Failure.websiteSessionRequired:
+            return loc("Your saved PSN sign-in needs refreshing. Open PSN Account and choose Refresh sign-in.")
+        default:
+            return loc("Could not load your purchased games from Sony. Check your connection and refresh your PSN sign-in.")
         }
     }
     public func isOwned(_ game: Game) -> Bool { Library.isOwned(game, by: owned, claimed: claimedNames) }
